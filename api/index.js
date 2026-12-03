@@ -869,8 +869,7 @@ async function handleMarketer(req, res) {
       'validateMarketerCode',
       'marketerLogin',
       'getWithdrawHistory',
-      'getEligibleChildrenForWithdrawal',
-      'marketerLogout'
+      'getEligibleChildrenForWithdrawal'
     ];
 
     if (SUPABASE_READ_ACTIONS.includes(innerAction)) {
@@ -897,7 +896,8 @@ async function handleMarketer(req, res) {
       'requestPasswordChangeOTP',
       'confirmPasswordChange',
       'submitWithdrawRequest',
-      'cancelWithdrawRequest'
+      'cancelWithdrawRequest',
+      'marketerLogout'
     ];
 
     if (SUPABASE_WRITE_ACTIONS.includes(innerAction)) {
