@@ -46,13 +46,12 @@ function clearAllMarketerStorage() {
     } catch (e) {}
 }
 
-function saveMarketerSession(code, name) {
-    const expiryIso = new Date(Date.now() + SESSION_DURATION_MS).toISOString();
+function saveMarketerSession(code, name, sessionToken, expiresAt) {
     try {
         localStorage.setItem('marketerCode', code);
         localStorage.setItem('marketerName', name);
-        localStorage.setItem(SESSION_EXPIRY_KEY, expiryIso);
-        sessionStorage.setItem(SESSION_EXPIRY_KEY, expiryIso);
+        localStorage.setItem('marketer_session_token', sessionToken);
+        localStorage.setItem('marketer_session_expiry', expiresAt);
     } catch (e) {
         console.warn('⚠️ فشل حفظ بيانات الجلسة:', e);
     }
@@ -162,8 +161,8 @@ document.addEventListener('DOMContentLoaded', function() {
             const result = await response.json();
 
             if (result.success) {
-                // ✅ حفظ الجلسة + expiry (ساعة)
-                saveMarketerSession(result.code, result.name || '');
+                // ✅ حفظ الجلسة القادمة من السيرفر
+                saveMarketerSession(result.code, result.name || '', result.sessionToken, result.expiresAt);
 
                 messageDiv.className = 'message-box success';
                 messageDiv.textContent = '✅ تم تسجيل الدخول بنجاح! جاري التوجيه...';

@@ -454,8 +454,22 @@ async function handleTelegram(req, res) {
 
     if (SUPABASE_FAMILY_ACTIONS.includes(innerAction)) {
       try {
+        // ✅ التحقق من جلسة الأسرة
+        const authHeader = String(req.headers['authorization'] || '');
+        const sessionToken = authHeader.replace(/^Bearer\s+/i, '').trim();
+        const { verifyFamilySession } = await import('../lib/db/family-read.js');
+        const sess = await verifyFamilySession({ session: sessionToken });
+
+        if (!sess || !sess.valid) {
+          return res.status(401).json({ success: false, error: 'الجلسة غير صالحة', code: 'invalid_session' });
+        }
+
+        body.childID = sess.child_id;
+        body.session = sessionToken;
+
         const { handleSupabaseRead } = await import('../lib/db/family-read.js');
         let result = await handleSupabaseRead(innerAction, body);
+
 
         if (result === null || result === undefined) {
           const { handleSupabaseWrite } = await import('../lib/db/family-write.js');
@@ -479,6 +493,19 @@ async function handleTelegram(req, res) {
 
     if (SUPABASE_MARKETER_ACTIONS.includes(innerAction)) {
       try {
+        const authHeader = String(req.headers['authorization'] || '');
+        const sessionToken = authHeader.replace(/^Bearer\s+/i, '').trim();
+        const { verifyMarketerSession } = await import('../lib/db/marketer-read.js');
+        const sess = await verifyMarketerSession({ token: sessionToken });
+        
+        if (!sess || !sess.valid) {
+          return res.status(401).json({ success: false, error: 'الجلسة غير صالحة', code: 'invalid_session' });
+        }
+        
+        body.marketerCode = sess.marketer_code;
+        body.code = sess.marketer_code;
+        body.sessionToken = sessionToken;
+
         const { handleSupabaseMarketerWrite } = await import('../lib/db/marketer-write.js');
         const result = await handleSupabaseMarketerWrite(innerAction, body);
 
@@ -486,7 +513,7 @@ async function handleTelegram(req, res) {
           return res.status(200).json(result);
         }
       } catch (e) {
-        // نكمل لـ GAS
+        // ...
       }
     }
 
@@ -567,27 +594,13 @@ async function handleFamily(req, res) {
       });
     }
 
-    const GET_ACTIONS = [
-      'verifyFamilySession',
-      'hasFamilyPassword',
-      'getFamilyReports',
-      'getScanReport',
-      'getChildDataForFamily',
-      'getFaceStatus',
-      'getTelegramStatus'
-    ];
-
+    // ✅ تعريف params (كان مفقوداً في الكود القديم)
     const params = { ...query, ...body };
     delete params.action;
     delete params.innerAction;
     params.action = innerAction;
 
-    // ============================================================
-    //  🔐 بوابة المصادقة لأكشنز الأسرة (إصلاح ISSUE-65)
-    //  - الأكشنز العامة فقط بدون جلسة
-    //  - باقي الأكشنز: الجلسة إجبارية، و childID يُستخرج منها
-    //    (أي قيمة يرسلها العميل تُتجاهل)
-    // ============================================================
+    // 🔐 بوابة المصادقة لأكشنز الأسرة (إصلاح ISSUE-65)
     if (innerAction === 'setFamilyPassword') {
       // كان بلا مصادقة ويسمح بالاستيلاء على أي حساب — موقوف نهائياً
       return res.status(403).json({
@@ -623,9 +636,19 @@ async function handleFamily(req, res) {
         });
       }
 
+      // السيرفر يفرض childID من الجلسة، ويتجاهل أي childID أرسله العميل
       params.childID = sess.child_id;
       params.session = sessionToken;
     }
+
+    const GET_ACTIONS = [
+      'verifyFamilySession',
+      'hasFamilyPassword',
+      'getFamilyReports',
+      'getScanReport',
+      'getChildDataForFamily',
+      'getFaceStatus',
+    ];
 
     const SUPABASE_FAMILY_ACTIONS = [
       'getChildDataForFamily',
@@ -817,13 +840,37 @@ async function handleMarketer(req, res) {
   delete params.innerAction;
   params.action = innerAction;
 
+  // 🔐 بوابة المصادقة للمسوق (إصلاح ISSUE-66)
+  const PUBLIC_MARKETER_ACTIONS = ['marketerLogin', 'validateMarketerCode'];
+
+  if (!PUBLIC_MARKETER_ACTIONS.includes(innerAction)) {
+    const authHeader = String(req.headers['authorization'] || '');
+    const sessionToken = authHeader.replace(/^Bearer\s+/i, '').trim();
+
+    const { verifyMarketerSession } = await import('../lib/db/marketer-read.js');
+    const sess = await verifyMarketerSession({ token: sessionToken });
+
+    if (!sess || !sess.valid) {
+      return res.status(401).json({ success: false, error: 'الجلسة غير صالحة أو منتهية', code: 'invalid_session' });
+    }
+    
+    // السيرفر يفرض كود المسوق من الجلسة، ويتجاهل أي كود أرسله العميل
+    params.code = sess.marketer_code;
+    params.marketerCode = sess.marketer_code;
+    params.sessionToken = sessionToken;
+  } else if (innerAction === 'marketerLogin') {
+    params.ipAddress = (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
+    params.userAgent = req.headers['user-agent'] || 'unknown';
+  }
+
   try {
     const SUPABASE_READ_ACTIONS = [
       'getMarketerStats',
       'validateMarketerCode',
       'marketerLogin',
       'getWithdrawHistory',
-      'getEligibleChildrenForWithdrawal'
+      'getEligibleChildrenForWithdrawal',
+      'marketerLogout'
     ];
 
     if (SUPABASE_READ_ACTIONS.includes(innerAction)) {
@@ -956,6 +1003,21 @@ async function handleMarketerWrite(req, res) {
   const action = query.action || body.action || '';
   const params = { ...query, ...body };
   delete params.action;
+
+  // 🔐 بوابة المصادقة (حذف الحساب يحتاج جلسة)
+  const PUBLIC_WRITE_ACTIONS = ['registerMarketer', 'forgotPassword', 'resetPassword'];
+  if (!PUBLIC_WRITE_ACTIONS.includes(action)) {
+    const authHeader = String(req.headers['authorization'] || '');
+    const sessionToken = authHeader.replace(/^Bearer\s+/i, '').trim();
+    const { verifyMarketerSession } = await import('../lib/db/marketer-read.js');
+    const sess = await verifyMarketerSession({ token: sessionToken });
+    
+    if (!sess || !sess.valid) {
+      return res.status(401).json({ success: false, error: 'الجلسة غير صالحة' });
+    }
+    params.code = sess.marketer_code;
+    params.sessionToken = sessionToken;
+  }
 
   try {
     const SUPABASE_WRITE_ACTIONS = ['registerMarketer', 'forgotPassword', 'resetPassword', 'marketerDeleteAccount'];

@@ -5,6 +5,18 @@
 
 const Utils = window.Utils || {};
 
+// ✅ دالة مساعدة لإرسال الجلسة مع كل طلب
+function mdFetch(url, options = {}) {
+    const token = localStorage.getItem('marketer_session_token');
+    if (token) {
+        options.headers = {
+            ...(options.headers || {}),
+            'Authorization': 'Bearer ' + token
+        };
+    }
+    return fetch(url, options);
+}
+
 if (!window.Utils) {
     console.warn('⚠️ utils.js لم يتم تحميله، استخدام دوال احتياطية');
     window.Utils = {
@@ -83,17 +95,22 @@ document.addEventListener('DOMContentLoaded', function() {
     // ============================================================
     const logoutBtn = document.getElementById('logoutBtn');
     if (logoutBtn) {
-        logoutBtn.addEventListener('click', function() {
+        logoutBtn.addEventListener('click', async function() {
             try {
                 if (window.MarketerSession && typeof window.MarketerSession.stop === 'function') {
                     window.MarketerSession.stop();
                 }
             } catch (e) {}
+            
+            try {
+                await mdFetch('/api?action=marketer&innerAction=marketerLogout', { method: 'POST' });
+            } catch (e) {}
+
             localStorage.removeItem('marketerCode');
             localStorage.removeItem('marketerName');
+            localStorage.removeItem('marketer_session_token');
             localStorage.removeItem('marketer_session_expiry');
-            sessionStorage.removeItem('marketer_session_expiry');
-            window.location.href = '/marketer-login';
+            window.location.href = '/marketer-login.html';
         });
     }
 
@@ -111,7 +128,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     async function loadDashboard() {
         try {
-            const response = await fetch(`/api?action=marketer&innerAction=getMarketerStats&code=${encodeURIComponent(code)}`);
+            const response = await mdFetch(`/api?action=marketer&innerAction=getMarketerStats`);
             const result = await response.json();
 
             loadingScreen.style.display = 'none';
@@ -223,12 +240,11 @@ document.addEventListener('DOMContentLoaded', function() {
             deleteMessage.style.display = 'none';
 
             try {
-            const response = await fetch('/api', {
+            const response = await mdFetch('/api', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     action: 'marketerDeleteAccount',
-                    code: codeLS,
                     confirm: 'DELETE'
                 })
             });
@@ -294,12 +310,11 @@ document.addEventListener('DOMContentLoaded', function() {
     // ✅ تحميل حالة الربط
     async function loadMarketerTelegramStatus() {
         try {
-            const response = await fetch('/api?action=telegram', {
+            const response = await mdFetch('/api?action=telegram', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    innerAction: 'getMarketerTelegramStatus',
-                    marketerCode: code
+                    innerAction: 'getMarketerTelegramStatus'
                 })
             });
 
@@ -396,12 +411,11 @@ function formatShortDate(dateStr) {
         }
 
         try {
-            const response = await fetch('/api?action=telegram', {
+            const response = await mdFetch('/api?action=telegram', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    innerAction: 'generateMarketerLinkToken',
-                    marketerCode: code
+                    innerAction: 'generateMarketerLinkToken'
                 })
             });
 
@@ -556,12 +570,11 @@ function formatShortDate(dateStr) {
         }
 
         try {
-            const response = await fetch('/api?action=telegram', {
+            const response = await mdFetch('/api?action=telegram', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    innerAction: 'unlinkMarketerTelegram',
-                    marketerCode: code
+                    innerAction: 'unlinkMarketerTelegram'
                 })
             });
 
@@ -592,12 +605,11 @@ function formatShortDate(dateStr) {
     // ✅ تغيير طريقة الإشعارات
     async function changeMarketerNotificationMethod(newMethod) {
         try {
-            const response = await fetch('/api?action=telegram', {
+            const response = await mdFetch('/api?action=telegram', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     innerAction: 'setMarketerNotificationMethod',
-                    marketerCode: code,
                     method: newMethod
                 })
             });
@@ -1090,7 +1102,7 @@ function formatShortDate(dateStr) {
         }
 
         try {
-            const res = await fetch('/api?action=marketer&innerAction=getEligibleChildrenForWithdrawal&code=' + encodeURIComponent(code));
+            const res = await mdFetch('/api?action=marketer&innerAction=getEligibleChildrenForWithdrawal');
             const data = await res.json();
 
             if (loader) loader.style.display = 'none';
@@ -1409,7 +1421,7 @@ function formatShortDate(dateStr) {
         };
 
         try {
-            const res = await fetch('/api?action=marketer', {
+            const res = await mdFetch('/api?action=marketer', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
@@ -1487,12 +1499,11 @@ function formatShortDate(dateStr) {
         if (!code) return;
 
         try {
-            const res = await fetch('/api?action=telegram', {
+            const res = await mdFetch('/api?action=telegram', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    innerAction: 'getMarketerTelegramStatus',
-                    marketerCode: code
+                    innerAction: 'getMarketerTelegramStatus'
                 })
             });
             const data = await res.json();
@@ -1576,12 +1587,11 @@ function formatShortDate(dateStr) {
                 e.preventDefault();
                 const code = getMarketerCode();
                 try {
-                    const res = await fetch('/api?action=telegram', {
+                    const res = await mdFetch('/api?action=telegram', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             innerAction: 'setMarketerNotificationMethod',
-                            marketerCode: code,
                             method: 'email'
                         })
                     });
@@ -1641,12 +1651,11 @@ function formatShortDate(dateStr) {
                 sendBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الإرسال...';
 
                 try {
-                    const res = await fetch('/api?action=marketer', {
+                    const res = await mdFetch('/api?action=marketer', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             innerAction: 'requestPasswordChangeOTP',
-                            marketerCode: code,
                             currentPassword: current,
                             newPassword: newPwd
                         })
@@ -1705,12 +1714,11 @@ function formatShortDate(dateStr) {
                 hideMessage(msgEl);
 
                 try {
-                    const res = await fetch('/api?action=marketer', {
+                    const res = await mdFetch('/api?action=marketer', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             innerAction: 'confirmPasswordChange',
-                            marketerCode: code,
                             otp: otp,
                             newPassword: newPwd
                         })
@@ -1749,7 +1757,7 @@ function formatShortDate(dateStr) {
         try {
             const code = getMarketerCode();
             if (!code) return 0;
-            const res = await fetch('/api?action=marketer&innerAction=getWithdrawHistory&code=' + encodeURIComponent(code));
+            const res = await mdFetch('/api?action=marketer&innerAction=getWithdrawHistory');
             const data = await res.json();
             if (!data.success) return 0;
             return (data.requests || []).filter(function(r) {
@@ -1866,7 +1874,7 @@ function formatShortDate(dateStr) {
         }
 
         try {
-            const res = await fetch('/api?action=marketer&innerAction=getWithdrawHistory&code=' + encodeURIComponent(code));
+            const res = await mdFetch('/api?action=marketer&innerAction=getWithdrawHistory');
             const data = await res.json();
 
             if (loader) loader.style.display = 'none';
@@ -2011,12 +2019,11 @@ function formatShortDate(dateStr) {
         }
 
         try {
-            const res = await fetch('/api?action=marketer', {
+            const res = await mdFetch('/api?action=marketer', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     innerAction: 'cancelWithdrawRequest',
-                    marketerCode: code,
                     requestId: requestId
                 })
             });
