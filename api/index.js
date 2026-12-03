@@ -554,7 +554,9 @@ async function handleFamily(req, res) {
       'requestUnlinkOTP',
       'setNotificationMethod',
       'refreshFamilySession',
-      'getTelegramStatus'
+      'getTelegramStatus',
+      'requestRefund',
+      'cancelRefundRequest'
     ];
 
     if (!innerAction || !ALLOWED_FAMILY_ACTIONS.includes(innerAction)) {
@@ -579,6 +581,51 @@ async function handleFamily(req, res) {
     delete params.action;
     delete params.innerAction;
     params.action = innerAction;
+
+    // ============================================================
+    //  🔐 بوابة المصادقة لأكشنز الأسرة (إصلاح ISSUE-65)
+    //  - الأكشنز العامة فقط بدون جلسة
+    //  - باقي الأكشنز: الجلسة إجبارية، و childID يُستخرج منها
+    //    (أي قيمة يرسلها العميل تُتجاهل)
+    // ============================================================
+    if (innerAction === 'setFamilyPassword') {
+      // كان بلا مصادقة ويسمح بالاستيلاء على أي حساب — موقوف نهائياً
+      return res.status(403).json({
+        success: false,
+        error: 'هذا الإجراء موقوف',
+        code: 'action_disabled'
+      });
+    }
+
+    const PUBLIC_FAMILY_ACTIONS = [
+      'familyLogin',
+      'familyLogout',
+      'verifyFamilySession',
+      'completeFamilyMigration',
+      'familyForgotPassword',
+      'familyResetPassword',
+      'hasFamilyPassword'
+    ];
+
+    if (!PUBLIC_FAMILY_ACTIONS.includes(innerAction)) {
+      const authHeader = String(req.headers['authorization'] || '');
+      const bearerToken = authHeader.replace(/^Bearer\s+/i, '').trim();
+      const sessionToken = bearerToken || String(params.session || '').trim();
+
+      const { verifyFamilySession } = await import('../lib/db/family-read.js');
+      const sess = await verifyFamilySession({ session: sessionToken });
+
+      if (!sess || !sess.valid) {
+        return res.status(401).json({
+          success: false,
+          error: 'الجلسة غير صالحة أو منتهية',
+          code: 'invalid_session'
+        });
+      }
+
+      params.childID = sess.child_id;
+      params.session = sessionToken;
+    }
 
     const SUPABASE_FAMILY_ACTIONS = [
       'getChildDataForFamily',
@@ -605,7 +652,9 @@ async function handleFamily(req, res) {
       'updateChildData',
       'deleteChildAccount',
       'disableChildAccount',
-      'enableChildAccount'
+      'enableChildAccount',
+      'requestRefund',
+      'cancelRefundRequest'
     ];
 
     if (SUPABASE_FAMILY_ACTIONS.includes(innerAction)) {

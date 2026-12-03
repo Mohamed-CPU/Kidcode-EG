@@ -265,7 +265,11 @@
                     }
 
                     if (childID) {
-                        const res2 = await fetch('/api?action=family&innerAction=getChildDataForFamily&childID=' + encodeURIComponent(childID));
+                        let famSession = '';
+                        try { famSession = sessionStorage.getItem('family_session') || localStorage.getItem('family_session') || ''; } catch (e) {}
+                        const res2 = await fetch('/api?action=family&innerAction=getChildDataForFamily&childID=' + encodeURIComponent(childID), {
+                            headers: famSession ? { 'Authorization': 'Bearer ' + famSession } : {}
+                        });
                         const data2 = await res2.json();
 
                         if (data2.success) {

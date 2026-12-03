@@ -269,9 +269,13 @@ function broadcastSessionTerminated() {
         const controller = new AbortController();
         const timeoutId = setTimeout(function() { controller.abort(); }, timeoutMs);
 
+        const reqHeaders = { 'Content-Type': 'application/json' };
+        const authToken = getSession();
+        if (authToken) reqHeaders['Authorization'] = 'Bearer ' + authToken;
+
         const options = {
             method: method,
-            headers: { 'Content-Type': 'application/json' },
+            headers: reqHeaders,
             signal: controller.signal
         };
 
@@ -379,9 +383,13 @@ function broadcastSessionTerminated() {
             method = method || 'POST';
             const url = API_ENDPOINT + '&innerAction=' + encodeURIComponent(innerAction);
 
+            const reqHeaders = { 'Content-Type': 'application/json' };
+            const authToken = getSession();
+            if (authToken) reqHeaders['Authorization'] = 'Bearer ' + authToken;
+
             const options = {
                 method: method,
-                headers: { 'Content-Type': 'application/json' }
+                headers: reqHeaders
             };
 
             let result;
