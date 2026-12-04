@@ -20,9 +20,16 @@
     // ============================================================
     //  التحقق من حالة البلاغ وعرض الشاشة المناسبة
     // ============================================================
-    function checkMissingState() {
-        const state = window.FD.getState();
-        const hasActive = state.childData && state.childData.hasActiveReport === true;
+    function checkMissingState(childData) {
+        if (!childData) {
+            const state = window.FD.getState();
+            childData = state ? state.childData : null;
+        }
+        
+        // إذا كانت البيانات لم تصل بعد، لا نفعل شيئاً (ننتظر الحدث)
+        if (!childData) return;
+
+        const hasActive = childData.hasActiveReport === true;
 
         if (hasActive) {
             formState.style.display = 'none';
@@ -33,15 +40,17 @@
         }
     }
 
-    // الاستماع لتغيير التبويبات
-    window.addEventListener('hashchange', function() {
-        if (window.location.hash === '#missing') {
-            checkMissingState();
-        }
+    // 1. الاستماع لحدث اكتمال تحميل البيانات (عند التحديث)
+    document.addEventListener('fd_child_data_loaded', function(e) {
+        checkMissingState(e.detail);
     });
 
-    // فحص أولي عند التحميل
-    setTimeout(checkMissingState, 500); // ننتظر تحميل بيانات الطفل
+    // 2. الاستماع لحدث تغيير التبويبات (عند الضغط على التبويب)
+    document.addEventListener('fd_tab_switched', function(e) {
+        if (e.detail.tab === 'missing') {
+            checkMissingState(e.detail.data);
+        }
+    });
 
     // ============================================================
     //  نموذج التفعيل
@@ -89,10 +98,10 @@
                 
                 // تحديث الحالة المحلية
                 const state = window.FD.getState();
-                if (state.childData) state.childData.hasActiveReport = true;
-                
-                // التبديل لشاشة الإيقاف بعد ثانيتين
-                setTimeout(checkMissingState, 2000);
+                if (state.childData) {
+                    state.childData.hasActiveReport = true;
+                    checkMissingState(state.childData);
+                }
 
             } else {
                 messageEl.className = 'fd-message error';
@@ -139,10 +148,10 @@
                     
                     // تحديث الحالة المحلية
                     const state = window.FD.getState();
-                    if (state.childData) state.childData.hasActiveReport = false;
-                    
-                    // العودة لنموذج التفعيل بعد ثانيتين
-                    setTimeout(checkMissingState, 2500);
+                    if (state.childData) {
+                        state.childData.hasActiveReport = false;
+                        checkMissingState(state.childData);
+                    }
                 } else {
                     if (stopMsg) {
                         stopMsg.className = 'fd-message error';
