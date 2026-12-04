@@ -402,6 +402,15 @@ async function handleTelegram(req, res) {
   //  الحالة 1: Telegram Webhook
   // ============================================================
   if (body.update_id) {
+    // ✅ ISSUE-38: التحقق من الـ Secret Token (يمنع الطلبات المزيفة)
+    const secretToken = req.headers['x-telegram-bot-api-secret-token'];
+    const expectedSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
+
+    if (!expectedSecret || secretToken !== expectedSecret) {
+      console.error('[Security] Telegram Webhook rejected: Invalid or missing secret token');
+      return res.status(403).json({ ok: false, error: 'unauthorized' });
+    }
+
     try {
       let handled = false;
       let handleResult = null;
