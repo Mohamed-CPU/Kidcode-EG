@@ -166,10 +166,6 @@ export default async function handler(req, res) {
       return handleTelegram(req, res);
     case 'contact':
       return handleContact(req, res);
-    case 'notify':
-      return handleNotify(req, res);
-    case 'notifyMarketer':
-      return handleNotifyMarketer(req, res);
     case 'register':
       return handleRegister(req, res);
     case 'family':
@@ -184,8 +180,13 @@ export default async function handler(req, res) {
       return handleMarketerWrite(req, res);
     case 'marketer':
       return handleMarketer(req, res);
-    case 'health':
+    case 'health': {
+      const secret = req.headers['x-cron-secret'] || req.query.secret || '';
+      if (secret !== process.env.CRON_SECRET) {
+         return res.status(401).json({ success: false, error: 'unauthorized' });
+      }
       return handleHealth(req, res);
+    }
     case 'config':
       return handleConfig(req, res);
     case 'marketerReminder':
@@ -228,8 +229,13 @@ export default async function handler(req, res) {
       return handlePaymobWebhook(req, res);
     case 'getPaymentStatus':
       return handleGetPaymentStatus(req, res);
-    case 'paymobDiagnostics':
+    case 'paymobDiagnostics': {
+      const secret = req.headers['x-cron-secret'] || req.query.secret || '';
+      if (secret !== process.env.CRON_SECRET) {
+         return res.status(401).json({ success: false, error: 'unauthorized' });
+      }
       return handlePaymobDiagnostics(req, res);
+    }
     case 'scanGateway':
       return handleScanGateway(req, res);
     default:
@@ -245,12 +251,12 @@ export default async function handler(req, res) {
 async function handleToken(req, res) {
   // GET
   if (req.method === 'GET') {
-    const { id, pass } = req.query;
+    const { id } = req.query;
     if (!id) return res.status(400).json({ success: false, error: 'missing_id' });
 
     // ✅ حماية المسجلين القدامى: منع أجهزة الكمبيوتر من توليد توكن
     const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(req.headers['user-agent'] || '');
-    if (!isMobile && pass !== 'devi') {
+    if (!isMobile) {
       return res.status(403).json({ 
         success: false, 
         error: 'desktop_not_allowed', 
@@ -287,12 +293,12 @@ async function handleToken(req, res) {
   // POST
   if (req.method === 'POST') {
     try {
-      const { id, faceImage, pass } = req.body;
+      const { id, faceImage } = req.body;
       if (!id) return res.status(400).json({ success: false, error: 'missing_id' });
 
       // ✅ إضافة شرط حظر الكمبيوتر (حماية إضافية)
       const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(req.headers['user-agent'] || '');
-      if (!isMobile && pass !== 'devi') {
+      if (!isMobile) {
         return res.status(403).json({ 
           success: false, 
           error: 'desktop_not_allowed', 
@@ -936,60 +942,6 @@ async function handleMarketer(req, res) {
   } catch (error) {
     console.error('[handleMarketer] Fatal error:', error);
     return res.status(200).json({ success: false, error: 'internal_error', message: error.message });
-  }
-}
-
-// ================================================================
-//  📢 Handler: Notify
-// ================================================================
-async function handleNotify(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ success: false, error: 'method_not_allowed' });
-  }
-
-  const body = req.body || {};
-  const childID = body.childID;
-  const eventType = body.eventType;
-  const eventData = body.eventData || {};
-
-  if (!childID || !eventType) {
-    return res.status(400).json({ success: false, error: 'missing_params' });
-  }
-
-  try {
-    const { notifyFamily } = await import('../lib/notify.js');
-    const result = await notifyFamily({ childID, eventType, eventData });
-    return res.status(200).json(result);
-
-  } catch (error) {
-    return await safeErrorResponse(res, error, 'handleNotify', { childID, eventType });
-  }
-}
-
-// ================================================================
-//  🧑‍💼 Handler: Notify Marketer
-// ================================================================
-async function handleNotifyMarketer(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ success: false, error: 'method_not_allowed' });
-  }
-
-  const body = req.body || {};
-  const marketerCode = body.marketerCode;
-  const eventType = body.eventType;
-  const eventData = body.eventData || {};
-
-  if (!marketerCode || !eventType) {
-    return res.status(400).json({ success: false, error: 'missing_params' });
-  }
-
-  try {
-    const { notifyMarketer } = await import('../lib/marketer-notify.js');
-    const result = await notifyMarketer({ marketerCode, eventType, eventData });
-    return res.status(200).json(result);
-
-  } catch (error) {
-    return await safeErrorResponse(res, error, 'handleNotifyMarketer', { marketerCode, eventType });
   }
 }
 
@@ -2294,26 +2246,18 @@ async function handlePaymobDiagnostics(req, res) {
 // ============================================================
 async function handleScanGateway(req, res) {
   const id = String(req.query.id || '').trim();
-  
-  // ✅ ممر سري خاص بالمطور (غير متوقع)
-  const isDevMode = req.query.pass === 'devi';
 
   if (!id) {
     return res.redirect(302, '/childView.html?error=missing_id');
   }
 
   // ✅ 1. فحص بيئة المسح (منع الكمبيوتر)
-  if (!isDevMode) {
-    const ua = req.headers['user-agent'] || '';
-    // فحص إذا كان الجهاز محمولاً (Android, iPhone, iPad, etc.)
-    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+  const ua = req.headers['user-agent'] || '';
+  const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
 
-    if (!isMobile) {
-      console.warn(`[Security] Desktop access blocked for child: ${id}`);
-      return res.redirect(302, `/childView.html?error=desktop_not_allowed`);
-    }
-  } else {
-    console.log(`[DevMode] Desktop access allowed for child: ${id}`);
+  if (!isMobile) {
+    console.warn(`[Security] Desktop access blocked for child: ${id}`);
+    return res.redirect(302, `/childView.html?error=desktop_not_allowed`);
   }
 
   try {
