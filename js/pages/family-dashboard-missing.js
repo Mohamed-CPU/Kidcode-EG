@@ -1,17 +1,51 @@
 // ================================================================
-//  family-dashboard-missing.js - تبويب الإبلاغ عن اختفاء طفل
+//  family-dashboard-missing.js - تبويب وضع الفقدان
 // ================================================================
 
 (function() {
     'use strict';
 
     const form = document.getElementById('reportMissingForm');
-    if (!form) return;
-
     const confirmCheck = document.getElementById('missConfirmCheck');
     const submitBtn = document.getElementById('submitMissingBtn');
     const messageEl = document.getElementById('reportMissingMessage');
+    
+    const formState = document.getElementById('missingFormState');
+    const activeState = document.getElementById('missingActiveState');
+    const stopBtn = document.getElementById('stopMissingBtn');
+    const stopMsg = document.getElementById('stopMissingMessage');
 
+    if (!form) return;
+
+    // ============================================================
+    //  التحقق من حالة البلاغ وعرض الشاشة المناسبة
+    // ============================================================
+    function checkMissingState() {
+        const state = window.FD.getState();
+        const hasActive = state.childData && state.childData.hasActiveReport === true;
+
+        if (hasActive) {
+            formState.style.display = 'none';
+            activeState.style.display = 'block';
+        } else {
+            activeState.style.display = 'none';
+            formState.style.display = 'block';
+        }
+    }
+
+    // الاستماع لتغيير التبويبات
+    window.addEventListener('hashchange', function() {
+        if (window.location.hash === '#missing') {
+            checkMissingState();
+        }
+    });
+
+    // فحص أولي عند التحميل
+    setTimeout(checkMissingState, 500); // ننتظر تحميل بيانات الطفل
+
+    // ============================================================
+    //  نموذج التفعيل
+    // ============================================================
     function checkFormValidity() {
         const clothes = document.getElementById('missClothes').value.trim();
         const gov = document.getElementById('missGovernorate').value.trim();
@@ -33,7 +67,7 @@
         if (submitBtn.disabled) return;
 
         submitBtn.disabled = true;
-        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري إرسال البلاغ...';
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التفعيل...';
         messageEl.style.display = 'none';
 
         const payload = {
@@ -44,20 +78,21 @@
         };
 
         try {
-            // ✅ FD.apiCall يمرر الجلسة تلقائياً
             const result = await window.FD.apiCall('reportMissing', payload);
 
             if (result.success) {
                 messageEl.className = 'fd-message success';
-                messageEl.innerHTML = '✅ ' + (result.message || 'تم تفعيل وضع الفقدان بنجاح. سيظهر التنبيه الآن لمن يمسح كارت الطفل.');
+                messageEl.innerHTML = '✅ ' + (result.message || 'تم تفعيل وضع الفقدان بنجاح.');
                 messageEl.style.display = 'block';
                 form.reset();
                 submitBtn.innerHTML = '<i class="fas fa-check"></i> تم التفعيل';
                 
-                // تحويل المستخدم لتبويب البيانات بعد النجاح
-                setTimeout(() => {
-                    document.querySelector('.nav-item[data-tab="data"]').click();
-                }, 3000);
+                // تحديث الحالة المحلية
+                const state = window.FD.getState();
+                if (state.childData) state.childData.hasActiveReport = true;
+                
+                // التبديل لشاشة الإيقاف بعد ثانيتين
+                setTimeout(checkMissingState, 2000);
 
             } else {
                 messageEl.className = 'fd-message error';
@@ -71,8 +106,62 @@
             messageEl.textContent = '⚠️ حدث خطأ في الاتصال، حاول مرة أخرى.';
             messageEl.style.display = 'block';
             submitBtn.disabled = false;
-            submitBtn.innerHTML = '<i class="fas fa-bullhorn"></i> تفعيل وضع الفقدان الآن';
+            submitBtn.innerHTML = '<i class="fas fa-bullhorn"></i> تفعيل وضع الفقدان';
         }
     });
+
+    // ============================================================
+    //  زر الإيقاف (تم العثور على الطفل)
+    // ============================================================
+    if (stopBtn) {
+        stopBtn.addEventListener('click', async function() {
+            const ok = await window.UI.confirm({
+                title: 'تأكيد العثور على الطفل',
+                message: 'هل أنت متأكد أنك وجدت طفلك؟ سيتم إخفاء التنبيه الأحمر من صفحة الباحثين فوراً.',
+                confirmText: 'نعم، تم العثور عليه',
+                type: 'success'
+            });
+            if (!ok) return;
+
+            stopBtn.disabled = true;
+            stopBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الإيقاف...';
+            if (stopMsg) stopMsg.style.display = 'none';
+
+            try {
+                const result = await window.FD.apiCall('cancelMissingReport', {});
+                
+                if (result.success) {
+                    if (stopMsg) {
+                        stopMsg.className = 'fd-message success';
+                        stopMsg.innerHTML = '✅ ' + (result.message || 'تم إيقاف التنبيه بنجاح.');
+                        stopMsg.style.display = 'block';
+                    }
+                    
+                    // تحديث الحالة المحلية
+                    const state = window.FD.getState();
+                    if (state.childData) state.childData.hasActiveReport = false;
+                    
+                    // العودة لنموذج التفعيل بعد ثانيتين
+                    setTimeout(checkMissingState, 2500);
+                } else {
+                    if (stopMsg) {
+                        stopMsg.className = 'fd-message error';
+                        stopMsg.textContent = '❌ ' + (result.error || 'فشل الإيقاف');
+                        stopMsg.style.display = 'block';
+                    }
+                    stopBtn.disabled = false;
+                    stopBtn.innerHTML = '<i class="fas fa-check-circle"></i> تم العثور على الطفل - إيقاف التنبيه';
+                }
+            } catch (err) {
+                if (stopMsg) {
+                    stopMsg.className = 'fd-message error';
+                    stopMsg.textContent = '⚠️ حدث خطأ في الاتصال، حاول مرة أخرى.';
+                    stopMsg.style.display = 'block';
+                }
+                stopBtn.disabled = false;
+                stopBtn.innerHTML = '<i class="fas fa-check-circle"></i> تم العثور على الطفل - إيقاف التنبيه';
+            }
+        });
+    }
 
 })();

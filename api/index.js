@@ -588,7 +588,8 @@ async function handleFamily(req, res) {
       'getTelegramStatus',
       'requestRefund',
       'cancelRefundRequest',
-      'reportMissing'
+      'reportMissing',
+      'cancelMissingReport'
     ];
 
     if (!innerAction || !ALLOWED_FAMILY_ACTIONS.includes(innerAction)) {
@@ -683,7 +684,8 @@ async function handleFamily(req, res) {
       'enableChildAccount',
       'requestRefund',
       'cancelRefundRequest',
-      'reportMissing'
+      'reportMissing',
+      'cancelMissingReport'
     ];
 
     if (SUPABASE_FAMILY_ACTIONS.includes(innerAction)) {

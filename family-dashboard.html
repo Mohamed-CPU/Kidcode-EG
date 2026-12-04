@@ -817,7 +817,9 @@
 
             <!-- Tab: Missing -->
             <section class="fd-tab" data-tab="missing" id="tab-missing" style="display: none;">
-                <div class="fd-card">
+
+                <!-- الحالة 1: لا يوجد بلاغ (نموذج التفعيل) -->
+                <div id="missingFormState" class="fd-card" style="display: none;">
                     <div class="fd-card-header">
                         <h2>
                             <i class="fas fa-triangle-exclamation" style="color: var(--danger-color);"></i>
@@ -870,6 +872,32 @@
                         </form>
                     </div>
                 </div>
+
+                <!-- الحالة 2: يوجد بلاغ نشط (شاشة الإيقاف) -->
+                <div id="missingActiveState" class="fd-card" style="display: none; border: 2px solid var(--danger-color);">
+                    <div class="fd-card-header" style="background: #FEF2F2; border-bottom-color: #FECACA; border-radius: var(--radius-lg) var(--radius-lg) 0 0;">
+                        <h2 style="color: #991B1B; margin: 0; display: flex; align-items: center; gap: 10px;">
+                            <i class="fas fa-bullhorn fa-beat"></i>
+                            وضع الفقدان مُفعّل الآن!
+                        </h2>
+                    </div>
+                    <div class="fd-card-body" style="text-align: center; padding: 30px 20px;">
+                        <div style="width: 80px; height: 80px; background: #FEE2E2; color: #DC2626; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; margin: 0 auto 20px;">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <h3 style="margin-bottom: 10px; color: var(--text-primary); font-size: 1.3rem;">هل تم العثور على الطفل؟</h3>
+                        <p style="color: var(--text-secondary); margin-bottom: 24px; line-height: 1.8; font-size: 0.95rem;">
+                            التنبيه يظهر الآن لكل من يمسح كارت الطفل. بمجرد العثور عليه، اضغط على الزر أدناه لإيقاف التنبيه وإغلاق البلاغ.
+                        </p>
+                        
+                        <button type="button" class="btn btn-success btn-block btn-lg" id="stopMissingBtn" style="font-size: 1.1rem; padding: 15px;">
+                            <i class="fas fa-check-circle"></i>
+                            تم العثور على الطفل - إيقاف التنبيه
+                        </button>
+                        <div class="fd-message" id="stopMissingMessage" style="margin-top: 15px;"></div>
+                    </div>
+                </div>
+
             </section>
 
             <!-- Tab: Contact -->
