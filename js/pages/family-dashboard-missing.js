@@ -49,29 +49,29 @@
 
             if (result.success) {
                 messageEl.className = 'fd-message success';
-                messageEl.innerHTML = '✅ ' + (result.message || 'تم إرسال البلاغ بنجاح. سيظهر التنبيه الآن لمن يمسح كارت الطفل.');
+                messageEl.innerHTML = '✅ ' + (result.message || 'تم تفعيل وضع الفقدان بنجاح. سيظهر التنبيه الآن لمن يمسح كارت الطفل.');
                 messageEl.style.display = 'block';
                 form.reset();
-                submitBtn.innerHTML = '<i class="fas fa-check"></i> تم الإرسال';
+                submitBtn.innerHTML = '<i class="fas fa-check"></i> تم التفعيل';
                 
-                // تحويل المستخدم لتبويب التقارير أو البيانات بعد النجاح
+                // تحويل المستخدم لتبويب البيانات بعد النجاح
                 setTimeout(() => {
                     document.querySelector('.nav-item[data-tab="data"]').click();
                 }, 3000);
 
             } else {
                 messageEl.className = 'fd-message error';
-                messageEl.textContent = '❌ ' + (result.error || 'فشل إرسال البلاغ');
+                messageEl.textContent = '❌ ' + (result.error || 'فشل تفعيل وضع الفقدان');
                 messageEl.style.display = 'block';
                 submitBtn.disabled = false;
-                submitBtn.innerHTML = '<i class="fas fa-bullhorn"></i> إطلاق بلاغ الاختفاء الآن';
+                submitBtn.innerHTML = '<i class="fas fa-bullhorn"></i> تفعيل وضع الفقدان';
             }
         } catch (err) {
             messageEl.className = 'fd-message error';
             messageEl.textContent = '⚠️ حدث خطأ في الاتصال، حاول مرة أخرى.';
             messageEl.style.display = 'block';
             submitBtn.disabled = false;
-            submitBtn.innerHTML = '<i class="fas fa-bullhorn"></i> إطلاق بلاغ الاختفاء الآن';
+            submitBtn.innerHTML = '<i class="fas fa-bullhorn"></i> تفعيل وضع الفقدان الآن';
         }
     });
 
