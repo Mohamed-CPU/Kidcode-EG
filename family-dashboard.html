@@ -99,10 +99,9 @@
                 <i class="fas fa-chart-line"></i>
                 <span>التقارير</span>
             </a>
-            <a href="#missing" class="nav-item nav-item-disabled" data-tab="missing">
+            <a href="#missing" class="nav-item" data-tab="missing">
                 <i class="fas fa-triangle-exclamation"></i>
                 <span>الإبلاغ عن اختفاء طفلك</span>
-                <span class="nav-badge">قريباً</span>
             </a>
             <a href="#security" class="nav-item" data-tab="security">
                 <i class="fas fa-fingerprint"></i>
@@ -816,16 +815,60 @@
 
             </section>
 
-            <!-- Tab: Missing (Disabled) -->
+            <!-- Tab: Missing -->
             <section class="fd-tab" data-tab="missing" id="tab-missing" style="display: none;">
-                <div class="tab-placeholder tab-placeholder-disabled">
-                    <i class="fas fa-triangle-exclamation"></i>
-                    <h2>الإبلاغ عن اختفاء الطفل</h2>
-                    <p>هذه الميزة قادمة قريباً</p>
-                    <span class="coming-soon-badge">
-                        <i class="fas fa-clock"></i>
-                        قيد التطوير
-                    </span>
+                <div class="fd-card">
+                    <div class="fd-card-header">
+                        <h2>
+                            <i class="fas fa-triangle-exclamation" style="color: var(--danger-color);"></i>
+                            الإبلاغ عن اختفاء الطفل
+                        </h2>
+                    </div>
+                    <div class="fd-card-body">
+                        <p class="fd-section-desc" style="background: #FEF2F2; padding: 12px; border-radius: 8px; border-right: 4px solid var(--danger-color); color: #991B1B;">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>تنبيه هام:</strong> عند إرسال هذا البلاغ، ستظهر رسالة تنبيه حمراء لجميع الأشخاص الذين يمسحون رمز QR الخاص بالطفل، توضح أنه مفقود وتحتوي على تفاصيل ملابسه ومكان اختفائه. يرجى كتابة بيانات دقيقة.
+                        </p>
+                        
+                        <form id="reportMissingForm" style="margin-top: 20px;">
+                            <div class="fd-field-group">
+                                <label class="required">الملابس التي كان يرتديها</label>
+                                <textarea id="missClothes" rows="2" placeholder="مثال: قميص أزرق، بنطلون جينز، حذاء رياضي أبيض..."></textarea>
+                                <div class="field-error" id="missClothesError"></div>
+                            </div>
+                            
+                            <div class="fd-grid-2">
+                                <div class="fd-field-group">
+                                    <label class="required">المحافظة</label>
+                                    <input type="text" id="missGovernorate" placeholder="مثال: القاهرة">
+                                    <div class="field-error" id="missGovernorateError"></div>
+                                </div>
+                                <div class="fd-field-group">
+                                    <label class="required">الحي / المنطقة</label>
+                                    <input type="text" id="missDistrict" placeholder="مثال: المعادي">
+                                    <div class="field-error" id="missDistrictError"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="fd-field-group">
+                                <label class="required">علامة مميزة (مكان الاختفاء الأخير)</label>
+                                <input type="text" id="missLandmark" placeholder="مثال: بالقرب من مسجد النور، أو شارع 9">
+                                <div class="field-error" id="missLandmarkError"></div>
+                            </div>
+                            
+                            <div class="fd-checkbox-group" style="margin-top: 20px;">
+                                <input type="checkbox" id="missConfirmCheck">
+                                <label for="missConfirmCheck">أقر بأن الطفل مفقود فعلاً، وأتحمل المسؤولية الكاملة عن صحة هذه البيانات.</label>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-danger btn-block btn-lg" id="submitMissingBtn" style="margin-top: 20px;" disabled>
+                                <i class="fas fa-bullhorn"></i>
+                                إطلاق بلاغ الاختفاء الآن
+                            </button>
+                            
+                            <div class="fd-message" id="reportMissingMessage"></div>
+                        </form>
+                    </div>
                 </div>
             </section>
 
@@ -1343,6 +1386,7 @@
 <script src="js/pages/family-dashboard-reports.js"></script>
 <script src="js/pages/family-dashboard-settings.js"></script>
 <script src="js/pages/family-dashboard-contact.js"></script>
+<script src="js/pages/family-dashboard-missing.js"></script>
 
 <script>
     (function() {
