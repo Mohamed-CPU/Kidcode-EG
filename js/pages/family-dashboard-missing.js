@@ -124,12 +124,8 @@
     // ============================================================
     if (stopBtn) {
         stopBtn.addEventListener('click', async function() {
-            const ok = await window.UI.confirm({
-                title: 'تأكيد العثور على الطفل',
-                message: 'هل أنت متأكد أنك وجدت طفلك؟ سيتم إخفاء التنبيه الأحمر من صفحة الباحثين فوراً.',
-                confirmText: 'نعم، تم العثور عليه',
-                type: 'success'
-            });
+            // ✅ استخدام confirm العادي المتوافق مع المتصفح
+            const ok = window.confirm('هل أنت متأكد أنك وجدت طفلك؟ سيتم إخفاء التنبيه الأحمر من صفحة الباحثين فوراً.');
             if (!ok) return;
 
             stopBtn.disabled = true;
