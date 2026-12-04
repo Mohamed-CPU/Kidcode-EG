@@ -136,18 +136,26 @@
                 const result = await window.FD.apiCall('cancelMissingReport', {});
                 
                 if (result.success) {
+                    // 1. إظهار رسالة النجاح
                     if (stopMsg) {
                         stopMsg.className = 'fd-message success';
-                        stopMsg.innerHTML = '✅ ' + (result.message || 'تم إيقاف التنبيه بنجاح.');
+                        stopMsg.innerHTML = '✅ ' + (result.message || 'تم إيقاف التنبيه بنجاح. سيختفي من صفحة الباحثين.');
                         stopMsg.style.display = 'block';
                     }
                     
-                    // تحديث الحالة المحلية
+                    // 2. تحديث الحالة المحلية
                     const state = window.FD.getState();
                     if (state.childData) {
                         state.childData.hasActiveReport = false;
-                        checkMissingState(state.childData);
                     }
+
+                    // 3. الانتظار ثانيتين لكي يرى المستخدم الرسالة، ثم التحويل لنموذج التفعيل
+                    setTimeout(() => {
+                        stopBtn.disabled = false;
+                        stopBtn.innerHTML = '<i class="fas fa-check-circle"></i> تم العثور على الطفل - إيقاف التنبيه';
+                        checkMissingState(); // هذه الدالة ستقرأ الحالة الجديدة وتظهر الفورم
+                    }, 2000);
+
                 } else {
                     if (stopMsg) {
                         stopMsg.className = 'fd-message error';
