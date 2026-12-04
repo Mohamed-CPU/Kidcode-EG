@@ -425,7 +425,11 @@ function renderChildData(child) {
 
     const mapsRow = document.getElementById('googleMapsRow');
     const mapsLink = document.getElementById('googleMapsLink');
-    if (child.googleMaps && child.googleMaps.trim() !== '') {
+    // ✅ فحص أمني: التأكد أن الرابط https وليس javascript:
+    const isValidMap = child.googleMaps && typeof child.googleMaps === 'string' && 
+                       (child.googleMaps.startsWith('https://maps.app.goo.gl/') || child.googleMaps.startsWith('https://www.google.com/maps'));
+
+    if (isValidMap) {
         mapsLink.href = child.googleMaps;
         mapsLink.textContent = 'عرض الموقع';
         mapsRow.classList.remove('hidden');
@@ -450,7 +454,9 @@ function renderChildData(child) {
     if (child.notes && Array.isArray(child.notes) && child.notes.length > 0) {
         let html = '';
         child.notes.forEach(note => {
-            html += `<p>• ${note}</p>`;
+            // ✅ تنظيف النص لمنع XSS
+            const cleanNote = String(note).replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            html += `<p>• ${cleanNote}</p>`;
         });
         notesContainer.innerHTML = html;
     } else {

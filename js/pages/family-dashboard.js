@@ -864,15 +864,15 @@ function broadcastSessionTerminated() {
             console.log('⏱️ [Session Expiry] الجلسة تنتهي خلال ' + remainingMin + ' دقيقة');
 
             if (remaining <= 0) {
-                console.warn('🚫 [Session Expiry] الجلسة منتهية بالفعل → redirect');
-                handleSessionExpired();
+                console.warn('🚫 [Session Expiry] الجلسة منتهية محلياً → فحص السيرفر');
+                checkSessionAlive(); // ✅ نترك السيرفر يقرر
                 return;
             }
 
             // ✅ ضع timer
             sessionExpiryTimerId = setTimeout(function() {
-                console.warn('🚫 [Session Expiry] انتهت مدة الجلسة → redirect');
-                handleSessionExpired();
+                console.warn('🚫 [Session Expiry] انتهت المدة محلياً → فحص السيرفر');
+                checkSessionAlive(); // ✅ نترك السيرفر يقرر
             }, remaining);
         }
 
@@ -899,8 +899,8 @@ function broadcastSessionTerminated() {
             }
 
             if (Date.now() >= expiryTime) {
-                console.warn('🚫 [Session Expiry] الوقت انتهى — redirect');
-                handleSessionExpired();
+                console.warn('🚫 [Session Expiry] الوقت انتهى محلياً — فحص السيرفر');
+                checkSessionAlive(); // ✅ نترك السيرفر يقرر
             } else {
                 // أعد ضبط الـ timer (بعد رجوع التاب)
                 startSessionExpiryTimer();

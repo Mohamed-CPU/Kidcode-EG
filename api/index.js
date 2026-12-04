@@ -212,8 +212,6 @@ export default async function handler(req, res) {
       return handleConfirmReceived(req, res);
     case 'getReportDetails':
       return handleGetReportDetails(req, res);
-    case 'reportMissing':
-      return handleReportMissing(req, res);
     case 'escalateMissingReport':
       return handleEscalateMissingReport(req, res);
     case 'reportError':
@@ -583,7 +581,8 @@ async function handleFamily(req, res) {
       'refreshFamilySession',
       'getTelegramStatus',
       'requestRefund',
-      'cancelRefundRequest'
+      'cancelRefundRequest',
+      'reportMissing'
     ];
 
     if (!innerAction || !ALLOWED_FAMILY_ACTIONS.includes(innerAction)) {
@@ -677,7 +676,8 @@ async function handleFamily(req, res) {
       'disableChildAccount',
       'enableChildAccount',
       'requestRefund',
-      'cancelRefundRequest'
+      'cancelRefundRequest',
+      'reportMissing'
     ];
 
     if (SUPABASE_FAMILY_ACTIONS.includes(innerAction)) {
@@ -1472,20 +1472,6 @@ async function handleGetReportDetails(req, res) {
     return res.status(200).json(result);
   } catch (error) {
     return await safeErrorResponse(res, error, 'handleGetReportDetails', {});
-  }
-}
-
-// ================================================================
-//  🚨 Handler: Report Missing
-// ================================================================
-async function handleReportMissing(req, res) {
-  if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'method_not_allowed' });
-  try {
-    const { reportMissing } = await import('../lib/db/missing-reports.js');
-    const result = await reportMissing(req.body || {});
-    return res.status(200).json(result);
-  } catch (error) {
-    return await safeErrorResponse(res, error, 'handleReportMissing', {});
   }
 }
 
