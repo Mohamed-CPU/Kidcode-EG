@@ -476,6 +476,9 @@ function broadcastSessionTerminated() {
             }
         }
 
+        // ✅ إطلاق حدث فوري عند تغيير التبويب
+        document.dispatchEvent(new CustomEvent('fd_tab_switched', { detail: { tab: tabName, data: state.childData } }));
+
         // 7. Scroll to top
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -531,6 +534,9 @@ function broadcastSessionTerminated() {
 
         state.childData = result.data;
         updateSidebarProfile(result.data);
+
+        // ✅ إطلاق حدث لجميع التبويبات بأن البيانات جاهزة
+        document.dispatchEvent(new CustomEvent('fd_child_data_loaded', { detail: result.data }));
 
         return result;
     }
