@@ -112,9 +112,18 @@
 
         let isLoading = false;
 
-        // استخراج الـ ID من الرابط
+        // ===== استخراج المعاملات =====
         const urlParams = new URLSearchParams(window.location.search);
         const childId = urlParams.get('id');
+        const urlError = urlParams.get('error');
+
+        // ✅ Phase 2a: استخراج السر من المسار أو الـ query
+        const pathMatch = window.location.pathname.match(/^\/s\/([a-f0-9]{64})$/);
+        const secretFromPath = pathMatch ? pathMatch[1] : null;
+        const secretFromQuery = urlParams.get('s');
+        const qrSecret = (secretFromPath && /^[a-f0-9]{64}$/.test(secretFromPath))
+          ? secretFromPath
+          : (secretFromQuery && /^[a-f0-9]{64}$/.test(secretFromQuery) ? secretFromQuery : null);
 
         // ===== عرض رسالة خطأ =====
         function showErrorCard(icon, title, message, supportText, supportUrl) {
@@ -140,7 +149,27 @@
             `;
         }
 
-        // ===== التحقق من وجود ID =====
+        // ✅ Phase 2a: كارت مستبدل
+        if (urlError === 'card_replaced') {
+            showErrorCard(
+                'fa-id-card',
+                '🚫 هذا الكارت تم استبداله',
+                'تم إصدار كارت جديد لهذا الطفل. الكارت الذي بيدك لم يعد صالحاً.<br><br>' +
+                '<strong>إذا كنت ولي الأمر:</strong> استخدم الكارت الجديد الذي وصلك.<br>' +
+                '<strong>إذا وجدت هذا الطفل:</strong> تواصل مع الدعم فوراً.',
+                'تواصل مع الدعم',
+                'https://wa.me/201004135973?text=' + encodeURIComponent('السلام عليكم، وجدت كارت طفل قديم تم استبداله')
+            );
+            return;
+        }
+
+        // ✅ Phase 2a: مسار جديد بالسر
+        if (qrSecret) {
+            setupNewFlow(qrSecret);
+            return;
+        }
+
+        // ===== المسار القديم =====
         if (!childId) {
             showErrorCard(
                 'fa-exclamation-triangle',
@@ -193,6 +222,102 @@
                 // Fail-open: نكمل عادي
                 setupNormalFlow();
             });
+
+                // ===== ✅ Phase 2a: المسار الجديد بالسر =====
+        function setupNewFlow(secret) {
+            // امسح السر من URL فوراً
+            try {
+                window.history.replaceState({}, document.title, '/redirect');
+            } catch (e) {}
+
+            // احفظ السر في الذاكرة فقط (لا يُعاد كتابته في URL)
+            let qrSecretInMemory = secret;
+            let isLoading2 = false;
+
+            // ربط checkbox الموافقة
+            agreeCheckbox.addEventListener('change', function() {
+                viewBtn.disabled = !agreeCheckbox.checked;
+                if (!agreeCheckbox.checked) {
+                    warningMsg.classList.add('show');
+                } else {
+                    warningMsg.classList.remove('show');
+                }
+            });
+
+            function showErrorGeneric(title, message) {
+                showErrorCard('fa-exclamation-triangle', title, message, 'تواصل مع الدعم');
+            }
+
+            viewBtn.addEventListener('click', async function() {
+                if (isLoading2) return;
+                isLoading2 = true;
+                viewBtn.disabled = true;
+                viewBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التحضير...';
+
+                try {
+                    const response = await fetch('/api?action=scan', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ secret: qrSecretInMemory }),
+                        cache: 'no-store'
+                    });
+
+                    const data = await response.json();
+                    console.log('📩 [scan] response:', data.success ? 'OK' : data.code);
+
+                    if (data.success && data.sessionToken) {
+                        // ✅ احفظ التوكن في sessionStorage (لا URL)
+                        try {
+                            sessionStorage.setItem('kc_scan_session_token', data.sessionToken);
+                            sessionStorage.setItem('kc_scan_expires_at', data.expiresAt || '');
+                        } catch (e) {}
+
+                        // نظّف الذاكرة
+                        qrSecretInMemory = null;
+
+                        // توجيه لصفحة الطفل (بدون معاملات)
+                        window.location.replace('/childView.html');
+                        return;
+                    }
+
+                    // معالجة الأخطاء
+                    const code = data.code || data.error || 'unknown';
+                    if (code === 'rate_limited') {
+                        showErrorGeneric('⏱️ عدد كبير من المحاولات', 'يرجى الانتظار دقيقة ثم المحاولة مرة أخرى.');
+                    } else if (code === 'account_expired') {
+                        showErrorCard('fa-clock', '⏰ انتهى الاشتراك',
+                            'انتهت صلاحية اشتراك هذا الحساب. يرجى التواصل مع فريق المبيعات.',
+                            '📧 راسل المبيعات',
+                            'mailto:sales@kidcode-eg.com?subject=' + encodeURIComponent('تجديد اشتراك منتهي'));
+                    } else if (code === 'account_pending') {
+                        showErrorGeneric('⏳ الحساب قيد التفعيل', 'سيتم التفعيل خلال 24 ساعة.');
+                    } else if (code === 'account_suspended') {
+                        showErrorGeneric('🚫 الحساب موقوف', 'يرجى التواصل مع الدعم لمعرفة السبب.');
+                    } else if (code === 'account_disabled') {
+                        showErrorGeneric('🚫 الحساب معطّل', 'الحساب معطّل من قِبل ولي الأمر.');
+                    } else if (code === 'account_deleted') {
+                        showErrorGeneric('🗑️ الحساب محذوف', 'تم حذف هذا الحساب.');
+                    } else if (code === 'invalid_secret') {
+                        showErrorGeneric('❓ الرابط غير صالح', 'هذا الرابط غير صالح أو تم استبدال الكارت.');
+                    } else {
+                        showErrorGeneric('⚠️ حدث خطأ', data.message || 'تعذر إتمام العملية.');
+                    }
+
+                    isLoading2 = false;
+                    viewBtn.disabled = false;
+                    viewBtn.innerHTML = '<i class="fas fa-eye"></i> عرض بيانات الطفل';
+
+                } catch (err) {
+                    console.error('❌ [scan] fetch error:', err);
+                    showErrorGeneric('❌ خطأ في الاتصال', 'تعذر الاتصال بالخادم. حاول مرة أخرى.');
+                    isLoading2 = false;
+                    viewBtn.disabled = false;
+                    viewBtn.innerHTML = '<i class="fas fa-eye"></i> عرض بيانات الطفل';
+                }
+            });
+
+            console.log('✅ [redirect] New secure flow initialized');
+        }
 
         // ===== تحديث حالة الزر =====
         function setupNormalFlow() {

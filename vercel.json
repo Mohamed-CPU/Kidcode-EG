@@ -65,6 +65,7 @@
   ],
   "rewrites": [
     { "source": "/", "destination": "/index.html" },
+    { "source": "/s/:secret", "destination": "/redirect.html?s=:secret" },
     { "source": "/about", "destination": "/about.html" },
     { "source": "/contact", "destination": "/contact.html" },
     { "source": "/reg", "destination": "/reg.html" },
