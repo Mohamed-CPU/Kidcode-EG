@@ -160,6 +160,8 @@ export default async function handler(req, res) {
       return handleToken(req, res);
     case 'location':
       return handleLocation(req, res);
+    case 'child':
+      return handleChild(req, res);
     case 'checkRevoked':
       return handleCheckRevoked(req, res);
     case 'scan':
