@@ -160,9 +160,11 @@ export default async function handler(req, res) {
       return handleToken(req, res);
     case 'location':
       return handleLocation(req, res);
-    case 'child':
-      return handleChild(req, res);
-    case 'telegram':
+    case 'checkRevoked':
+      return handleCheckRevoked(req, res);
+    case 'scan':
+      return handleScan(req, res);
+    case 'createPaymobIntention':
       return handleTelegram(req, res);
     case 'contact':
       return handleContact(req, res);
@@ -247,14 +249,39 @@ export default async function handler(req, res) {
 //  🎫 Handler: Token (createToken)
 //  GET  /api?action=token&id=...
 //  POST /api?action=token  { id, faceImage }
+//  ✅ ISSUE-69 (Phase 1): rate-limit قبل أي عمل (حماية من التعداد)
 // ================================================================
 async function handleToken(req, res) {
+  // ✅ استخراج IP من headers (لا من body — لا نثق بالعميل)
+  const { getClientIP, checkMultipleRateLimits, RATE_LIMITS } = await import('../lib/db/rate-limits.js');
+  const clientIP = getClientIP(req);
+
+  // ✅ rate-limit مزدوج: burst (5/دقيقة) + hourly (20/ساعة) لكل IP
+  const rl = await checkMultipleRateLimits([
+    { config: RATE_LIMITS.TOKEN_BY_IP_MINUTE, key: clientIP },
+    { config: RATE_LIMITS.TOKEN_BY_IP_HOUR,   key: clientIP }
+  ]);
+
+  if (!rl.allowed) {
+    const retryAfterSec = rl.resetAt
+      ? Math.max(1, Math.ceil((new Date(rl.resetAt).getTime() - Date.now()) / 1000))
+      : 60;
+    console.warn(`🚫 [handleToken] rate-limited ip=${clientIP}`);
+    res.setHeader('Retry-After', String(retryAfterSec));
+    return res.status(429).json({
+      success: false,
+      error: 'rate_limited',
+      message: 'عدد كبير من المحاولات. يرجى المحاولة لاحقاً.',
+      retryAfterSeconds: retryAfterSec
+    });
+  }
+
   // GET
   if (req.method === 'GET') {
     const { id } = req.query;
     if (!id) return res.status(400).json({ success: false, error: 'missing_id' });
 
-    // ✅ حماية المسجلين القدامى: منع أجهزة الكمبيوتر من توليد توكن
+    // حماية: منع أجهزة الكمبيوتر من توليد توكن
     const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(req.headers['user-agent'] || '');
     if (!isMobile) {
       return res.status(403).json({ 
@@ -266,7 +293,11 @@ async function handleToken(req, res) {
 
     try {
       const { createOneTimeToken } = await import('../lib/db/tokens.js');
-      const result = await createOneTimeToken({ childID: id, faceImage: null });
+      const result = await createOneTimeToken({
+        childID: id,
+        faceImage: null,
+        clientIP: clientIP
+      });
 
       if (result.success) {
         return res.status(200).json({
@@ -296,7 +327,6 @@ async function handleToken(req, res) {
       const { id, faceImage } = req.body;
       if (!id) return res.status(400).json({ success: false, error: 'missing_id' });
 
-      // ✅ إضافة شرط حظر الكمبيوتر (حماية إضافية)
       const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(req.headers['user-agent'] || '');
       if (!isMobile) {
         return res.status(403).json({ 
@@ -307,7 +337,11 @@ async function handleToken(req, res) {
       }
 
       const { createOneTimeToken } = await import('../lib/db/tokens.js');
-      const result = await createOneTimeToken({ childID: id, faceImage: faceImage || null });
+      const result = await createOneTimeToken({
+        childID: id,
+        faceImage: faceImage || null,
+        clientIP: clientIP
+      });
 
       if (result.success) {
         return res.status(200).json({
@@ -335,8 +369,117 @@ async function handleToken(req, res) {
 }
 
 // ================================================================
-//  📍 Handler: Location (recordLocation)
-//  POST /api?action=location  { childID, token, lat, lng, ... }
+//  ✅ ISSUE-69 (Phase 2a): handleScan — المسح الآمن بالسر
+//  POST /api?action=scan  { secret }
+//  - يبحث بالـ SHA-256 hash في الأطفال
+//  - ينشئ TempToken ويرجعه كـ sessionToken
+//  - لا يثق بأي childID من العميل
+// ================================================================
+async function handleScan(req, res) {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ success: false, error: 'method_not_allowed' });
+  }
+
+  const { getClientIP, checkRateLimit, RATE_LIMITS } = await import('../lib/db/rate-limits.js');
+  const clientIP = getClientIP(req);
+
+  try {
+    const body = req.body || {};
+    const secret = String(body.secret || '').trim();
+
+    // 1. فحص الشكل (64 حرف hex — 32 بايت)
+    if (!secret || !/^[a-f0-9]{64}$/.test(secret)) {
+      // زيادة عدّاد الفشل (لكن لا نكشف السبب للعميل)
+      await checkRateLimit({ config: RATE_LIMITS.SCAN_FAIL_BY_IP, key: clientIP });
+      return res.status(400).json({
+        success: false,
+        code: 'invalid_secret',
+        message: 'الرابط غير صالح.'
+      });
+    }
+
+    // 2. Rate-limit بالسر نفسه (يمنع إساءة استخدام سر مسروق)
+    const { sha256Hex } = await import('../lib/db/tokens.js');
+    const secretHash = sha256Hex(secret);
+    const rlSecret = await checkRateLimit({
+      config: RATE_LIMITS.TOKEN_BY_SECRET_HOUR,
+      key: secretHash
+    });
+    if (!rlSecret.allowed) {
+      return res.status(429).json({
+        success: false,
+        code: 'rate_limited',
+        message: 'عدد كبير من المحاولات. حاول لاحقاً.'
+      });
+    }
+
+    // 3. البحث عن الطفل بالسر
+    const { supabaseAdmin } = await import('../lib/supabase.js');
+    const { TABLES, COLS_CHILDREN } = await import('../lib/db/tables.js');
+
+    const { data: child, error: lookupErr } = await supabaseAdmin
+      .from(TABLES.CHILDREN)
+      .select('*')
+      .eq(COLS_CHILDREN.qr_secret_hash, secretHash)
+      .eq(COLS_CHILDREN.qr_version, 2)
+      .maybeSingle();
+
+    if (lookupErr) {
+      console.error('[handleScan] lookup error:', lookupErr.message);
+      return await safeErrorResponse(res, lookupErr, 'handleScan:lookup', {});
+    }
+
+    if (!child) {
+      await checkRateLimit({ config: RATE_LIMITS.SCAN_FAIL_BY_IP, key: clientIP });
+      return res.status(404).json({
+        success: false,
+        code: 'invalid_secret',
+        message: 'الرابط غير صالح.'
+      });
+    }
+
+    const childID = String(child[COLS_CHILDREN.child_id] || '').trim();
+    if (!childID) {
+      return res.status(500).json({ success: false, code: 'server_error' });
+    }
+
+    // 4. إنشاء جلسة (يمر بكل فحوص الاشتراك والحالة)
+    const { createOneTimeToken } = await import('../lib/db/tokens.js');
+    const result = await createOneTimeToken({
+      childID,
+      clientIP,
+      userAgent: String(req.headers['user-agent'] || 'UNKNOWN'),
+      childRow: child   // ✅ يوفّر استعلاماً — الطفل مُمرَّر
+    });
+
+    if (!result.success) {
+      return res.status(200).json({
+        success: false,
+        code: result.code || 'token_failed',
+        message: result.message || 'تعذر إنشاء الجلسة.',
+        childID: result.childID || '',
+        childName: result.childName || ''
+      });
+    }
+
+    console.log(`✅ [handleScan] session issued | child=${childID} | ip=${clientIP}`);
+
+    return res.status(200).json({
+      success: true,
+      sessionToken: result.token,
+      expiresAt: result.expiresAt,
+      childID,
+      childName: result.childName || ''
+    });
+
+  } catch (error) {
+    return await safeErrorResponse(res, error, 'handleScan', {});
+  }
+}
+
+// ================================================================
+//  📍 Handler: Location
+//  ✅ Phase 2a: يدعم مسارَي Authorization (جديد) و body (قديم)
 // ================================================================
 async function handleLocation(req, res) {
   if (req.method !== 'POST') {
@@ -344,7 +487,30 @@ async function handleLocation(req, res) {
   }
 
   const body = req.body || {};
+  const authHeader = String(req.headers['authorization'] || '');
+  const bearerToken = authHeader.replace(/^Bearer\s+/i, '').trim();
 
+  // ✅ المسار الجديد: Authorization header
+  if (bearerToken) {
+    try {
+      const { recordLocationBySession } = await import('../lib/db/locations.js');
+      const { getClientIP } = await import('../lib/db/rate-limits.js');
+      const result = await recordLocationBySession({
+        sessionToken: bearerToken,
+        lat: body.lat,
+        lng: body.lng,
+        source: body.source || 'unknown',
+        accuracy: body.accuracy || null,
+        userAgent: String(req.headers['user-agent'] || 'UNKNOWN'),
+        clientIP: getClientIP(req)
+      });
+      return res.status(200).json(result);
+    } catch (error) {
+      return await safeErrorResponse(res, error, 'handleLocation:session', {});
+    }
+  }
+
+  // المسار القديم
   try {
     const { recordLocation } = await import('../lib/db/locations.js');
     const result = await recordLocation({
@@ -358,23 +524,38 @@ async function handleLocation(req, res) {
       clientIP: body.clientIP || 'UNKNOWN',
       demoToken: body.demoToken || ''
     });
-
     return res.status(200).json(result);
-
   } catch (error) {
     return await safeErrorResponse(res, error, 'handleLocation', { childID: body.childID });
   }
 }
 
 // ================================================================
-//  👶 Handler: Child Data — Supabase-First
-//  GET /api?action=child&id=...&tempToken=...&demo=...
+//  👶 Handler: Child Data
+//  ✅ Phase 2a: يدعم مسارَي Authorization (جديد) و ?id=&tempToken= (قديم)
+//  GET /api?action=child (Authorization: Bearer <token>)  ← جديد
+//  GET /api?action=child&id=X&tempToken=Y&demo=Z           ← قديم
 // ================================================================
 async function handleChild(req, res) {
   if (req.method !== 'GET') {
     return res.status(405).json({ success: false, error: 'method_not_allowed' });
   }
 
+  // 1. ✅ أولاً: مسار Authorization header (الجديد)
+  const authHeader = String(req.headers['authorization'] || '');
+  const bearerToken = authHeader.replace(/^Bearer\s+/i, '').trim();
+
+  if (bearerToken) {
+    try {
+      const { getChildDataBySession } = await import('../lib/db/children.js');
+      const result = await getChildDataBySession({ sessionToken: bearerToken });
+      return res.status(200).json(result);
+    } catch (error) {
+      return await safeErrorResponse(res, error, 'handleChild:session', {});
+    }
+  }
+
+  // 2. المسار القديم (backward compat — كروت قديمة)
   const { id, tempToken, demo } = req.query;
   if (!id) return res.status(400).json({ success: false, error: 'missing_id' });
 
@@ -382,7 +563,6 @@ async function handleChild(req, res) {
     const { getChildData } = await import('../lib/db/children.js');
     const result = await getChildData({ id, tempToken, demo });
     return res.status(200).json(result);
-
   } catch (error) {
     return await safeErrorResponse(res, error, 'handleChild', { id });
   }
@@ -2252,8 +2432,8 @@ async function handlePaymobDiagnostics(req, res) {
 }
 
 // ============================================================
-//  🚪 Handler: Scan Gateway — بوابة المسح الضوئي
-//  تولد توكن مؤقت وتوجه المستخدم لصفحة الطفل
+//  🚪 Handler: Scan Gateway — البوابة القديمة
+//  ✅ Phase 2a: يرفض الكروت القديمة إذا qr_version >= 2
 // ============================================================
 async function handleScanGateway(req, res) {
   const id = String(req.query.id || '').trim();
@@ -2262,18 +2442,55 @@ async function handleScanGateway(req, res) {
     return res.redirect(302, '/childView.html?error=missing_id');
   }
 
-  // ✅ 1. فحص بيئة المسح (منع الكمبيوتر)
+  // rate-limit
+  const { getClientIP, checkMultipleRateLimits, RATE_LIMITS } = await import('../lib/db/rate-limits.js');
+  const clientIP = getClientIP(req);
+  const rl = await checkMultipleRateLimits([
+    { config: RATE_LIMITS.TOKEN_BY_IP_MINUTE, key: clientIP },
+    { config: RATE_LIMITS.TOKEN_BY_IP_HOUR,   key: clientIP }
+  ]);
+
+  if (!rl.allowed) {
+    console.warn(`🚫 [handleScanGateway] rate-limited ip=${clientIP}`);
+    return res.redirect(302, '/childView.html?error=rate_limited');
+  }
+
+  // mobile gatekeeper
   const ua = req.headers['user-agent'] || '';
   const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
-
   if (!isMobile) {
     console.warn(`[Security] Desktop access blocked for child: ${id}`);
     return res.redirect(302, `/childView.html?error=desktop_not_allowed`);
   }
 
+  // ✅ Phase 2a: فحص qr_version
+  try {
+    const { supabaseAdmin } = await import('../lib/supabase.js');
+    const { TABLES, COLS_CHILDREN } = await import('../lib/db/tables.js');
+    const { data: child } = await supabaseAdmin
+      .from(TABLES.CHILDREN)
+      .select(`${COLS_CHILDREN.child_id},${COLS_CHILDREN.qr_version}`)
+      .eq(COLS_CHILDREN.child_id, id)
+      .maybeSingle();
+
+    if (child && Number(child[COLS_CHILDREN.qr_version] || 1) >= 2) {
+      console.warn(`[handleScanGateway] Old card rejected for ${id} (qr_version=2)`);
+      return res.redirect(302, '/redirect.html?error=card_replaced');
+    }
+  } catch (e) {
+    console.warn('[handleScanGateway] qr_version check failed:', e.message);
+    // نمضي — قد تكون قاعدة البيانات معطلة مؤقتاً
+  }
+
+  // إنشاء توكن (السلوك القديم)
   try {
     const { createOneTimeToken } = await import('../lib/db/tokens.js');
-    const result = await createOneTimeToken({ childID: id, faceImage: null });
+    const result = await createOneTimeToken({
+      childID: id,
+      faceImage: null,
+      clientIP,
+      userAgent: ua
+    });
 
     if (result.success) {
       return res.redirect(302, `/childView.html?id=${encodeURIComponent(id)}&tempToken=${encodeURIComponent(result.token)}`);

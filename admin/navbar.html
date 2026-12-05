@@ -1,6 +1,7 @@
 <!-- ================================================================
      admin/navbar.html — السايدبار الموحد
      يعتمد على Core + UI
+     ✅ ISSUE-53: بند مركز البريد يعتمد على emails.view (صلاحية القراءة)
      ================================================================ -->
 <aside class="admin-sidebar" id="adminSidebar">
 
@@ -51,7 +52,7 @@
 
     <div class="sidebar-nav-section">
       <div class="sidebar-nav-title">التواصل</div>
-      <a class="sidebar-nav-item" data-page="emails" data-perm="emails.send_individual" href="/admin/emails.html">
+      <a class="sidebar-nav-item" data-page="emails" data-perm="emails.view" href="/admin/emails.html">
         <i class="fas fa-envelope"></i>
         <span>مركز البريد</span>
       </a>

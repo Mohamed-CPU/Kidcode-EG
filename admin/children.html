@@ -367,6 +367,22 @@
             <div class="form-hint">عند التحديد بـ "نعم" يُمنع حذف الحساب نهائيًا</div>
           </div>
 
+          <!-- 🔑 QR Regenerate Zone (جديد — Phase 2b) -->
+          <div class="revoke-zone" style="border-color: #F59E0B; background: #FFFBEB;">
+            <div class="revoke-zone-title" style="color: #92400E;">
+              <i class="fas fa-qrcode"></i> توليد QR جديد (تغيير السر)
+            </div>
+            <p class="revoke-zone-desc">
+              لو تم تسريب رمز QR أو الكارت، يمكنك توليد سر جديد للطفل.
+              الكارت القديم هيتوقف فورًا، وكود الطفل (KC-xxxxx) هيفضل زي ما هو.
+              <br><br>
+              <strong>⚠️ تكلفة إضافية:</strong> سيحتاج الأمر طباعة كارت جديد للأسرة.
+            </p>
+            <button class="btn btn-warning btn-block" id="regenerateQRSecretBtn">
+              <i class="fas fa-qrcode"></i> توليد QR جديد
+            </button>
+          </div>
+
           <!-- 🔐 Revoke Zone -->
           <div class="revoke-zone">
             <div class="revoke-zone-title">
@@ -654,6 +670,125 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-primary" id="doneRefundBtn">تم</button>
+      </div>
+    </div>
+  </div>
+
+    <!-- ============================================================
+       🔑 QR Regenerate Confirm Modal (جديد — Phase 2b)
+       ============================================================ -->
+  <div class="modal-overlay" id="regenerateQRModal" data-static="true">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 class="modal-title">🔑 تأكيد توليد QR جديد</h3>
+        <button class="modal-close" id="closeRegenerateQRModalBtn"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="modal-body">
+
+        <div class="revoke-warning-box">
+          <div class="revoke-warning-title">
+            <i class="fas fa-exclamation-triangle"></i>
+            تنبيهات مهمة
+          </div>
+          <ul class="revoke-warning-list">
+            <li>سيتم إلغاء رمز QR الحالي فوراً ولن يعمل</li>
+            <li>كل الكروت المطبوعة بالسر القديم ستصبح غير صالحة</li>
+            <li>كود الطفل (KC-xxxxx) لن يتغير — فقط السر</li>
+            <li>كل الجلسات النشطة للطفل ستنتهي فوراً</li>
+            <li>يجب طباعة QR الجديد وإعطاؤه للأسرة</li>
+            <li>السر يظهر مرة واحدة فقط — احفظه أو اطبعه قبل الإغلاق</li>
+          </ul>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">كود الطفل</label>
+          <div class="locked-field">
+            <input type="text" class="form-control" id="regenerate_childID" readonly dir="ltr">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label required">سبب توليد QR جديد</label>
+          <textarea class="form-control" id="regenerate_reason" rows="4" maxlength="500"
+            placeholder="اشرح سبب الحاجة لتوليد QR جديد... (مطلوب 10 أحرف على الأقل)"></textarea>
+          <div class="form-hint">
+            <span id="regenerate_reason_count">0</span> / 500 حرف
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label required">للتأكيد، اكتب كود الطفل</label>
+          <input type="text" class="form-control" id="regenerate_confirmID" dir="ltr" placeholder="KC-XXXXX">
+          <div class="form-hint">يجب أن يطابق الكود المعروض أعلاه</div>
+        </div>
+
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="cancelRegenerateQRBtn">إلغاء</button>
+        <button class="btn btn-warning" id="confirmRegenerateQRBtn" disabled>
+          <i class="fas fa-qrcode"></i> توليد QR جديد
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       🔑 QR Regenerate Success Modal (جديد — Phase 2b)
+       ============================================================ -->
+  <div class="modal-overlay" id="regenerateQRSuccessModal" data-static="true">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 class="modal-title" style="color: var(--success);">✅ تم توليد QR جديد</h3>
+        <button class="modal-close" id="closeRegenerateQRSuccessBtn"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="revoke-success-box">
+
+          <div class="revoke-qr-preview">
+            <img id="regenerate_qrImage" src="" alt="QR جديد">
+          </div>
+
+          <div class="revoke-code-display">
+            <div class="revoke-code-label">السر الجديد (يظهر مرة واحدة فقط)</div>
+            <div class="revoke-code-value" id="regenerate_qrSecret"
+              style="font-size:0.7rem; word-break:break-all; line-height:1.5;">—</div>
+            <button class="btn btn-secondary btn-sm" id="copyRegenerateSecretBtn" style="margin-top:10px;">
+              <i class="fas fa-copy"></i> نسخ السر
+            </button>
+          </div>
+
+          <div class="revoke-code-display" style="margin-top:12px;">
+            <div class="revoke-code-label">رابط QR الكامل</div>
+            <div class="revoke-code-value" id="regenerate_qrLink"
+              style="font-size:0.72rem; word-break:break-all; line-height:1.5;">—</div>
+            <button class="btn btn-secondary btn-sm" id="copyRegenerateLinkBtn" style="margin-top:10px;">
+              <i class="fas fa-copy"></i> نسخ الرابط
+            </button>
+          </div>
+
+          <div class="revoke-status-box warning" style="margin-top:16px;">
+            <i class="fas fa-exclamation-triangle"></i>
+            ⚠️ احفظ السر أو اطبع QR الآن — لن يظهر مرة أخرى بعد إغلاق هذه النافذة.
+          </div>
+
+          <div class="revoke-status-box warning" style="margin-top:12px;">
+            <i class="fas fa-info-circle"></i>
+            لا تنسَ تسليم الكارت الجديد للأسرة أو إبلاغهم بالرابط الجديد.
+          </div>
+
+          <div class="revoke-actions">
+            <button class="btn btn-primary" id="copyAllRegenerateDataBtn">
+              <i class="fas fa-clipboard"></i> نسخ كل البيانات
+            </button>
+            <button class="btn btn-secondary" id="downloadRegenerateQRBtn">
+              <i class="fas fa-download"></i> تحميل QR
+            </button>
+          </div>
+
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" id="doneRegenerateQRBtn">تم</button>
       </div>
     </div>
   </div>

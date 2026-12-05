@@ -129,6 +129,87 @@ function sanitizeUrl() {
 }
 
 // ============================================================
+//  ✅ ISSUE-69 (Phase 2a): جلب بيانات الطفل بجلسة مُصادَقة
+// ============================================================
+async function fetchChildDataWithSession(sessionToken, expiresAtStr) {
+    const loadingSpinner = document.getElementById('loadingSpinner');
+    const errorSection = document.getElementById('errorSection');
+    const mainContent = document.getElementById('mainContent');
+
+    if (!mainContent) {
+        console.error('❌ mainContent غير موجود في DOM');
+        return;
+    }
+
+    loadingSpinner.classList.remove('hidden');
+    errorSection.classList.add('hidden');
+    mainContent.classList.add('hidden');
+
+    try {
+        const dataRes = await fetch('/api?action=child', {
+            method: 'GET',
+            headers: { 'Authorization': 'Bearer ' + sessionToken },
+            cache: 'no-store'
+        });
+        const data = await dataRes.json();
+
+        console.log('📩 [childView:session] response:', data.success ? 'OK' : data.code);
+
+        if (data.success && data.child) {
+            // إعداد childInfo
+            const fatherDigits = String(data.child.fatherPhone || '').replace(/\D/g, '');
+            const motherDigits = String(data.child.motherPhone || '').replace(/\D/g, '');
+            childInfo.id = data.child.id;
+            childInfo.name = data.child.name || 'غير معروف';
+            childInfo.fatherIntl = window.Utils.formatInternational(fatherDigits);
+            childInfo.motherIntl = window.Utils.formatInternational(motherDigits);
+            childInfo.token = sessionToken;
+            childInfo.demoToken = '';
+            activeReportData = data.child.activeReport || null;
+
+            renderChildData(data.child);
+            renderAlertBar(data.child);
+
+            // ضبط المؤقت
+            const serverExpiry = data.expiresAt
+                ? (window.Utils.parseToDate(data.expiresAt) || new Date(data.expiresAt))
+                : null;
+            tokenExpiryTime = (serverExpiry && !isNaN(serverExpiry.getTime()))
+                ? serverExpiry
+                : new Date(Date.now() + 5 * 60 * 1000);
+
+            if (window.__tokenTimerInterval) clearInterval(window.__tokenTimerInterval);
+            startTokenTimer();
+
+            if (Date.now() >= tokenExpiryTime.getTime()) {
+                triggerSessionExpiry();
+                return;
+            }
+
+            loadingSpinner.classList.add('hidden');
+            mainContent.classList.remove('hidden');
+            mainContent.style.display = 'block';
+
+            mainBtn = document.getElementById('mainFoundBtn');
+            msgEl = document.getElementById('foundMsg');
+
+            autoRecordLocation();
+        } else {
+            // جلسة منتهية أو غير صالحة
+            try {
+                sessionStorage.removeItem('kc_scan_session_token');
+                sessionStorage.removeItem('kc_scan_expires_at');
+            } catch (e) {}
+
+            showError('⏰ انتهت صلاحية الجلسة (5 دقائق). يرجى إعادة مسح رمز QR.');
+        }
+    } catch (err) {
+        console.error('❌ [childView:session] fetch error:', err);
+        showError('❌ خطأ في الاتصال بالخادم. يرجى المحاولة مرة أخرى.');
+    }
+}
+
+// ============================================================
 //  جلب البيانات وعرضها
 // ============================================================
 async function fetchTokenAndData() {
@@ -627,44 +708,42 @@ function renderContactButtons(child) {
 let isExpiring = false; // منع التكرار
 
 function triggerSessionExpiry() {
-    if (isExpiring) return; // إذا تم الاستدعاء مسبقاً، لا تفعل شيئاً
+    if (isExpiring) return;
     isExpiring = true;
 
-    // 1. تدمير المحتوى فوراً (Full Page Replacement)
     const mainContent = document.getElementById('mainContent');
     if (mainContent) {
         mainContent.style.display = 'none';
-        mainContent.innerHTML = ''; // مسح البيانات من الذاكرة
+        mainContent.innerHTML = '';
     }
-    
+
     const loading = document.getElementById('loadingSpinner');
     if (loading) loading.style.display = 'none';
-    
+
     const error = document.getElementById('errorSection');
     if (error) error.style.display = 'none';
-    
+
     const alertBar = document.getElementById('alertBar');
     if (alertBar) alertBar.style.display = 'none';
 
-    // إيقاف كل المؤقتات (التوكن والموقع)
     if (window.__tokenTimerInterval) clearInterval(window.__tokenTimerInterval);
     if (window.__locationTrackingInterval) clearTimeout(window.__locationTrackingInterval);
 
-    // حفظ حالة الانتهاء في الذاكرة لمنع طلب البيانات عند التحديث
     try {
         const tokenToStore = childInfo.demoToken || childInfo.token || 'demo';
         sessionStorage.setItem('kc_session_expired_token', tokenToStore);
         sessionStorage.setItem('kc_session_expired_at', new Date().toISOString());
+        // ✅ Phase 2a: نظّف جلسة المسح
+        sessionStorage.removeItem('kc_scan_session_token');
+        sessionStorage.removeItem('kc_scan_expires_at');
     } catch (e) {}
 
-    // 2. إظهار شاشة الانتهاء (الفكرة الأولى)
     const expScreen = document.getElementById('sessionExpiredScreen');
     if (expScreen) expScreen.style.display = 'flex';
 
-    // 3. التوجيه القسري بعد 4 ثوانٍ (الفكرة الثانية)
     setTimeout(function() {
         window.location.replace('/index.html?expired=true');
-    }, 4000); // 4 ثوانٍ
+    }, 4000);
 }
 
 // ============================================================
@@ -839,15 +918,15 @@ function getClientIP() {
         .catch(() => 'UNKNOWN');
 }
 
+// ✅ ISSUE-69 (Phase 2a): يدعم مسارَي Authorization و body
 function sendLocationToServer(lat, lng, source, clientIP, accuracy) {
-    if (!childInfo.id || !childInfo.token) {
-        console.warn('⚠️ childInfo.id أو token غير موجود');
-        return;
-    }
+    const sessionToken = (function() {
+        try { return sessionStorage.getItem('kc_scan_session_token') || ''; }
+        catch (e) { return ''; }
+    })();
 
+    var headers = { 'Content-Type': 'application/json' };
     var payload = {
-        childID: childInfo.id,
-        token: childInfo.token,
         lat: lat,
         lng: lng,
         source: source,
@@ -855,13 +934,27 @@ function sendLocationToServer(lat, lng, source, clientIP, accuracy) {
         userAgent: navigator.userAgent || 'unknown',
         clientIP: clientIP || 'UNKNOWN'
     };
+
+    if (sessionToken) {
+        // ✅ مسار جديد: Authorization header
+        headers['Authorization'] = 'Bearer ' + sessionToken;
+    } else {
+        // مسار قديم: childID + token في body
+        if (!childInfo.id || !childInfo.token) {
+            console.warn('⚠️ [location] لا جلسة ولا توكن');
+            return;
+        }
+        payload.childID = childInfo.id;
+        payload.token = childInfo.token;
+    }
+
     if (childInfo.demoToken) {
         payload.demoToken = childInfo.demoToken;
     }
 
     fetch('/api?action=location', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: headers,
         body: JSON.stringify(payload)
     })
     .then(response => response.json())
@@ -1326,6 +1419,24 @@ document.addEventListener('DOMContentLoaded', function() {
         window.addEventListener('blur', showOverlay);
         window.addEventListener('focus', hideOverlay);
     })();
+
+    // ✅ Phase 2a: فحص الجلسة المُصادَقة أولاً
+    let scanSessionToken = '';
+    let scanExpiresAt = '';
+    try {
+        scanSessionToken = sessionStorage.getItem('kc_scan_session_token') || '';
+        scanExpiresAt = sessionStorage.getItem('kc_scan_expires_at') || '';
+    } catch (e) {}
+
+    if (scanSessionToken) {
+        console.log('🔐 [childView] Session-based flow detected');
+        if (!window.CONFIG) {
+            showError('❌ خطأ في تهيئة النظام.');
+            return;
+        }
+        fetchChildDataWithSession(scanSessionToken, scanExpiresAt);
+        return;
+    }
 
     // ✅ 1. تنظيف الرابط فوراً (إخفاء التوكن)
     sanitizeUrl();

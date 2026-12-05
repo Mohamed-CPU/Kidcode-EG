@@ -28,7 +28,9 @@
     paymentsLoading: false,
     currentPayments: [],
     currentPaymentsHasScans: false,
-    currentRefundPayment: null
+    currentRefundPayment: null,
+    // ✅ Phase 2b: حالة توليد QR
+    regenerateData: null
   };
 
   // ============================================================
@@ -248,6 +250,56 @@
 
     const doneRefundBtn = document.getElementById('doneRefundBtn');
     if (doneRefundBtn) doneRefundBtn.addEventListener('click', closeRefundSuccessModal);
+
+    // ✅ Phase 2b: Regenerate QR handlers
+    const regenerateBtn = document.getElementById('regenerateQRSecretBtn');
+    if (regenerateBtn) regenerateBtn.addEventListener('click', openRegenerateQRModal);
+
+    const closeRegenerateQRModalBtn = document.getElementById('closeRegenerateQRModalBtn');
+    if (closeRegenerateQRModalBtn) closeRegenerateQRModalBtn.addEventListener('click', closeRegenerateQRModal);
+
+    const cancelRegenerateQRBtn = document.getElementById('cancelRegenerateQRBtn');
+    if (cancelRegenerateQRBtn) cancelRegenerateQRBtn.addEventListener('click', closeRegenerateQRModal);
+
+    const confirmRegenerateQRBtn = document.getElementById('confirmRegenerateQRBtn');
+    if (confirmRegenerateQRBtn) confirmRegenerateQRBtn.addEventListener('click', confirmRegenerateQR);
+
+    const regenerateReasonEl = document.getElementById('regenerate_reason');
+    const regenerateConfirmIDEl = document.getElementById('regenerate_confirmID');
+
+    if (regenerateReasonEl) {
+      regenerateReasonEl.addEventListener('input', function() {
+        const count = document.getElementById('regenerate_reason_count');
+        if (count) count.textContent = regenerateReasonEl.value.length;
+        updateRegenerateButtonState();
+      });
+    }
+    if (regenerateConfirmIDEl) regenerateConfirmIDEl.addEventListener('input', updateRegenerateButtonState);
+
+    // Success modal handlers
+    const closeRegenerateQRSuccessBtn = document.getElementById('closeRegenerateQRSuccessBtn');
+    if (closeRegenerateQRSuccessBtn) closeRegenerateQRSuccessBtn.addEventListener('click', closeRegenerateQRSuccessModal);
+
+    const doneRegenerateQRBtn = document.getElementById('doneRegenerateQRBtn');
+    if (doneRegenerateQRBtn) doneRegenerateQRBtn.addEventListener('click', closeRegenerateQRSuccessModal);
+
+    const copyRegenerateSecretBtn = document.getElementById('copyRegenerateSecretBtn');
+    if (copyRegenerateSecretBtn) copyRegenerateSecretBtn.addEventListener('click', function() {
+      const el = document.getElementById('regenerate_qrSecret');
+      if (el) copyToClipboard(el.textContent);
+    });
+
+    const copyRegenerateLinkBtn = document.getElementById('copyRegenerateLinkBtn');
+    if (copyRegenerateLinkBtn) copyRegenerateLinkBtn.addEventListener('click', function() {
+      const el = document.getElementById('regenerate_qrLink');
+      if (el) copyToClipboard(el.textContent);
+    });
+
+    const copyAllRegenerateDataBtn = document.getElementById('copyAllRegenerateDataBtn');
+    if (copyAllRegenerateDataBtn) copyAllRegenerateDataBtn.addEventListener('click', copyAllRegenerateData);
+
+    const downloadRegenerateQRBtn = document.getElementById('downloadRegenerateQRBtn');
+    if (downloadRegenerateQRBtn) downloadRegenerateQRBtn.addEventListener('click', downloadRegenerateQR);
   }
 
   // ============================================================
@@ -1619,6 +1671,145 @@ function normalizeDateForInput(value) {
 
   function closeRefundSuccessModal() {
     window.UI.modal.close('refundSuccessModal');
+  }
+
+  // ============================================================
+  //  🔑 Phase 2b: Regenerate QR Secret
+  // ============================================================
+  function openRegenerateQRModal() {
+    if (!state.currentChild) return;
+
+    const childID = state.currentChild.child_id || state.currentChild.childID;
+    const status = String(state.currentChild.status || '').toLowerCase();
+
+    if (status === 'deleted') {
+      window.UI.toast.error('لا يمكن توليد QR لطفل محذوف');
+      return;
+    }
+
+    document.getElementById('regenerate_childID').value = childID;
+    document.getElementById('regenerate_reason').value = '';
+    document.getElementById('regenerate_reason_count').textContent = '0';
+    document.getElementById('regenerate_confirmID').value = '';
+
+    window.UI.modal.open('regenerateQRModal');
+    updateRegenerateButtonState();
+  }
+
+  function closeRegenerateQRModal() {
+    window.UI.modal.close('regenerateQRModal');
+  }
+
+  function updateRegenerateButtonState() {
+    const reasonEl = document.getElementById('regenerate_reason');
+    const confirmEl = document.getElementById('regenerate_confirmID');
+    if (!reasonEl || !confirmEl) return;
+
+    const reason = reasonEl.value.trim();
+    const confirmID = confirmEl.value.trim();
+    const currentID = state.currentChild
+      ? (state.currentChild.child_id || state.currentChild.childID)
+      : '';
+
+    const valid = reason.length >= 10 && confirmID === currentID;
+    const btn = document.getElementById('confirmRegenerateQRBtn');
+    if (btn) btn.disabled = !valid;
+  }
+
+  async function confirmRegenerateQR() {
+    if (!state.currentChild) return;
+
+    const childID = state.currentChild.child_id || state.currentChild.childID;
+    const reason = document.getElementById('regenerate_reason').value.trim();
+    const confirmID = document.getElementById('regenerate_confirmID').value.trim();
+
+    if (confirmID !== childID) {
+      window.UI.toast.error('كود التأكيد غير مطابق');
+      return;
+    }
+
+    if (reason.length < 10) {
+      window.UI.toast.error('السبب يجب أن يكون 10 أحرف على الأقل');
+      return;
+    }
+
+    const ok = await window.UI.confirm({
+      title: '⚠️ تأكيد توليد QR جديد',
+      message: 'سيتم إلغاء رمز QR الحالي فوراً. الكارت المطبوع بالسر القديم لن يعمل بعد الآن. هل أنت متأكد؟',
+      confirmText: 'نعم، ولّد QR جديد',
+      type: 'warning'
+    });
+    if (!ok) return;
+
+    const btn = document.getElementById('confirmRegenerateQRBtn');
+    window.UI.setLoading(btn, true, 'جاري التوليد...');
+
+    try {
+      const result = await window.Core.api('regenerateQRSecret', {
+        childID: childID,
+        reason: reason
+      }, 'POST');
+
+      if (!result.success) {
+        window.UI.toast.error(result.message || 'فشل توليد QR');
+        return;
+      }
+
+      closeRegenerateQRModal();
+      showRegenerateQRSuccess(result);
+      loadList();
+
+    } catch (e) {
+      window.UI.toast.error(e.userMessage || 'تعذر التوليد');
+    } finally {
+      window.UI.setLoading(btn, false);
+    }
+  }
+
+  function showRegenerateQRSuccess(data) {
+    state.regenerateData = data;
+
+    document.getElementById('regenerate_qrSecret').textContent = data.qrSecret || '—';
+    document.getElementById('regenerate_qrLink').textContent = data.qrLink || '—';
+    document.getElementById('regenerate_qrImage').src = data.qrImageUrl || '';
+
+    window.UI.modal.open('regenerateQRSuccessModal');
+  }
+
+  function closeRegenerateQRSuccessModal() {
+    window.UI.modal.close('regenerateQRSuccessModal');
+    state.regenerateData = null;
+  }
+
+  function copyAllRegenerateData() {
+    if (!state.regenerateData) return;
+    const d = state.regenerateData;
+    const text =
+      'كود الطفل: ' + (d.childID || '') + '\n' +
+      'اسم الطفل: ' + (d.childName || '') + '\n' +
+      'السر الجديد: ' + (d.qrSecret || '') + '\n' +
+      'رابط QR: ' + (d.qrLink || '');
+    copyToClipboard(text);
+  }
+
+  async function downloadRegenerateQR() {
+    if (!state.regenerateData || !state.regenerateData.qrImageUrl) return;
+
+    try {
+      const response = await fetch(state.regenerateData.qrImageUrl);
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = (state.regenerateData.childID || 'child') + '_qr_new.png';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      window.UI.toast.success('تم تحميل QR');
+    } catch (e) {
+      window.UI.toast.error('تعذر تحميل QR');
+    }
   }
 
   function escapeAttr(str) {
