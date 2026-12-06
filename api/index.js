@@ -515,6 +515,7 @@ async function handleLocation(req, res) {
   // المسار القديم
   try {
     const { recordLocation } = await import('../lib/db/locations.js');
+    const { getClientIP } = await import('../lib/db/rate-limits.js');
     const result = await recordLocation({
       childID: body.childID,
       token: body.token,
@@ -522,8 +523,8 @@ async function handleLocation(req, res) {
       lng: body.lng,
       source: body.source || 'unknown',
       accuracy: body.accuracy || null,
-      userAgent: body.userAgent || 'unknown',
-      clientIP: body.clientIP || 'UNKNOWN',
+      userAgent: String(req.headers['user-agent'] || 'UNKNOWN'),
+      clientIP: getClientIP(req),
       demoToken: body.demoToken || ''
     });
     return res.status(200).json(result);

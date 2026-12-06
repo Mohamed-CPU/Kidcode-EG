@@ -908,18 +908,8 @@ function bindVisibilityCheckForToken() {
 // ============================================================
 //  دوال الموقع
 // ============================================================
-function getClientIP() {
-    return fetch('https://api.ipify.org?format=json', { cache: 'no-store' })
-        .then(response => {
-            if (!response.ok) throw new Error('IP fetch failed');
-            return response.json();
-        })
-        .then(data => data.ip || 'UNKNOWN')
-        .catch(() => 'UNKNOWN');
-}
 
-// ✅ ISSUE-69 (Phase 2a): يدعم مسارَي Authorization و body
-function sendLocationToServer(lat, lng, source, clientIP, accuracy) {
+function sendLocationToServer(lat, lng, source, _clientIP, accuracy) {
     const sessionToken = (function() {
         try { return sessionStorage.getItem('kc_scan_session_token') || ''; }
         catch (e) { return ''; }
@@ -930,16 +920,13 @@ function sendLocationToServer(lat, lng, source, clientIP, accuracy) {
         lat: lat,
         lng: lng,
         source: source,
-        accuracy: accuracy || null,
-        userAgent: navigator.userAgent || 'unknown',
-        clientIP: clientIP || 'UNKNOWN'
+        accuracy: accuracy || null
+        // ✅ clientIP و userAgent يُستخرجان من headers في السيرفر
     };
 
     if (sessionToken) {
-        // ✅ مسار جديد: Authorization header
         headers['Authorization'] = 'Bearer ' + sessionToken;
     } else {
-        // مسار قديم: childID + token في body
         if (!childInfo.id || !childInfo.token) {
             console.warn('⚠️ [location] لا جلسة ولا توكن');
             return;
@@ -967,37 +954,34 @@ function sendLocationToServer(lat, lng, source, clientIP, accuracy) {
 }
 
 function autoRecordLocation() {
-    getClientIP().then(clientIP => {
-        if (!navigator.geolocation) {
-            sendLocationToServer('UNAVAILABLE', 'UNAVAILABLE', 'auto_browser_not_support', clientIP);
-            return;
-        }
-            navigator.geolocation.getCurrentPosition(
-            function(pos) {
-                var lat = pos.coords.latitude;
-                var lng = pos.coords.longitude;
-                var accuracy = pos.coords.accuracy;
-                sendLocationToServer(lat, lng, 'auto_on_page_load', clientIP, accuracy);
-                if (!currentLocationLink) {
-                    currentLocationLink = 'https://maps.google.com/?q=' + lat + ',' + lng;
-                }
-                startPeriodicLocationTracking(clientIP);
-            },
-            function(err) {
-                var reason = (err.code === 1) ? 'REFUSED' : 'FAILED';
-                sendLocationToServer(reason, reason, 'auto_' + reason.toLowerCase(), clientIP);
-                // ✅ نجرب برضه نبدأ التتبع (ممكن يسمح بالموقع المرة الجاية)
-                startPeriodicLocationTracking(clientIP);
-            },
-            { timeout: 10000, enableHighAccuracy: false }
-        );
-    });
+    if (!navigator.geolocation) {
+        sendLocationToServer('UNAVAILABLE', 'UNAVAILABLE', 'auto_browser_not_support');
+        return;
+    }
+    navigator.geolocation.getCurrentPosition(
+        function(pos) {
+            var lat = pos.coords.latitude;
+            var lng = pos.coords.longitude;
+            var accuracy = pos.coords.accuracy;
+            sendLocationToServer(lat, lng, 'auto_on_page_load', null, accuracy);
+            if (!currentLocationLink) {
+                currentLocationLink = 'https://maps.google.com/?q=' + lat + ',' + lng;
+            }
+            startPeriodicLocationTracking();
+        },
+        function(err) {
+            var reason = (err.code === 1) ? 'REFUSED' : 'FAILED';
+            sendLocationToServer(reason, reason, 'auto_' + reason.toLowerCase());
+            startPeriodicLocationTracking();
+        },
+        { timeout: 10000, enableHighAccuracy: false }
+    );
 }
 
 // ============================================================
 //  ✅ التتبع الدوري كل 2.5 دقيقة (مع localStorage + Tab Protection)
 // ============================================================
-function startPeriodicLocationTracking(clientIP) {
+function startPeriodicLocationTracking() {
     // ⏹️ امسح أي timer قديم
     if (window.__locationTrackingInterval) {
         clearTimeout(window.__locationTrackingInterval);
@@ -1112,12 +1096,12 @@ function startPeriodicLocationTracking(clientIP) {
                 // ✅ سجّل الوقت فوراً (قبل الإرسال، لمنع race)
                 setTickState(childID, currentToken, Date.now());
 
-                // ابعت
+                // ابعت (السيرفر يستخرج IP من headers)
                 sendLocationToServer(
                     pos.coords.latitude,
                     pos.coords.longitude,
                     'periodic_tick',
-                    clientIP,
+                    null,
                     pos.coords.accuracy
                 );
                 console.log('📡 [Tracking] periodic_tick sent');
@@ -1218,7 +1202,7 @@ function startGPS() {
             mainBtn.innerHTML = '<i class="fas fa-location-dot"></i> إرسال الموقع الحالي لأهله';
             showSendOptions();
             getClientIP().then(clientIP => {
-                sendLocationToServer(lat, lng, 'gps_manual', clientIP, accuracy);
+                sendLocationToServer(lat, lng, 'gps_manual', null, accuracy);
             });
         },
         function(err) {
@@ -1247,9 +1231,7 @@ function startGPS() {
                 msgEl.style.borderRight = '4px solid #e63946';
                 msgEl.style.lineHeight = '1.8';
 
-                getClientIP().then(clientIP => {
-                    sendLocationToServer('REFUSED', 'REFUSED', 'manual_refused', clientIP);
-                });
+                sendLocationToServer('REFUSED', 'REFUSED', 'manual_refused');
             } else {
                 msgEl.classList.remove('hidden');
                 var msg = 'تعذر تحديد الموقع. ';
@@ -1263,9 +1245,7 @@ function startGPS() {
                 msgEl.style.padding = '0';
                 msgEl.style.borderRight = 'none';
 
-                getClientIP().then(clientIP => {
-                    sendLocationToServer('FAILED', 'FAILED', 'manual_failed', clientIP);
-                });
+                sendLocationToServer('FAILED', 'FAILED', 'manual_failed');
             }
         },
         { timeout: 15000, enableHighAccuracy: true }
