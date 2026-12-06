@@ -41,6 +41,7 @@ function clearAllMarketerStorage() {
     try {
         localStorage.removeItem('marketerCode');
         localStorage.removeItem('marketerName');
+        localStorage.removeItem('marketer_session_token');
         localStorage.removeItem(SESSION_EXPIRY_KEY);
         sessionStorage.removeItem(SESSION_EXPIRY_KEY);
     } catch (e) {}
@@ -64,9 +65,10 @@ document.addEventListener('DOMContentLoaded', function() {
     //  1. فحص الجلسة السابقة (مع expiry)
     // ============================================================
     const existingCode = localStorage.getItem('marketerCode');
+    const existingToken = localStorage.getItem('marketer_session_token');
     if (existingCode) {
         const existingExpiry = getExistingExpiry();
-        if (existingExpiry && Date.now() < existingExpiry) {
+        if (existingToken && existingExpiry && Date.now() < existingExpiry) {
             console.log('ℹ️ جلسة صالحة موجودة، توجيه إلى لوحة التحكم');
             window.location.href = '/marketer-dashboard.html';
             return;

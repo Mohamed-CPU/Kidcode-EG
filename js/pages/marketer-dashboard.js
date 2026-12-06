@@ -511,12 +511,11 @@ function formatShortDate(dateStr) {
         stopMarketerPolling();
         marketerTelegramPollingInterval = setInterval(async () => {
             try {
-                const response = await fetch('/api?action=telegram', {
+                const response = await mdFetch('/api?action=telegram', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        innerAction: 'getMarketerTelegramStatus',
-                        marketerCode: code
+                        innerAction: 'getMarketerTelegramStatus'
                     })
                 });
                 const data = await response.json();
