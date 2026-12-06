@@ -192,6 +192,8 @@
 
         const params = new URLSearchParams(window.location.search);
         const childID = String(params.get('childID') || '').trim().toUpperCase();
+        // ✅ ISSUE-41/د: pid = UUID بديل آمن لـ orderId المتسلسل
+        const pid = String(params.get('pid') || '').trim();
         const orderId = params.get('order') || params.get('order_id');
         const isSuccessParam = params.get('success');
 
@@ -209,25 +211,21 @@
             msgEl.textContent = message;
 
             if (type === 'success') {
-                // ✅ حالة النجاح: هيدر أخضر غامق وأيقونة خضراء فاتحة
-                header.style.background = 'linear-gradient(135deg, #10B981, #047857)'; 
+                header.style.background = 'linear-gradient(135deg, #10B981, #047857)';
                 icon.innerHTML = '<i class="fas fa-check-circle" style="color: #a7f3d0;"></i>';
                 dashBtn.style.display = 'flex';
-                dashBtn.className = 'btn btn-primary'; // زرار أزرق
+                dashBtn.className = 'btn btn-primary';
                 if (retryBtn) retryBtn.style.display = 'none';
             } else if (type === 'failed') {
-                // ✅ حالة الفشل: هيدر أحمر غامق
-                header.style.background = 'linear-gradient(135deg, #DC2626, #991B1B)'; 
+                header.style.background = 'linear-gradient(135deg, #DC2626, #991B1B)';
                 icon.innerHTML = '<i class="fas fa-times-circle" style="color: #fecaca;"></i>';
                 dashBtn.style.display = 'flex';
-                dashBtn.className = 'btn btn-back'; // زرار رمادي غامق
-                
+                dashBtn.className = 'btn btn-back';
                 if (retryBtn && childID) {
-                    retryBtn.style.display = 'flex'; // زرار إعادة المحاولة بحدود واضحة
+                    retryBtn.style.display = 'flex';
                 }
             } else {
-                // ✅ حالة الانتظار: هيدر أزرق
-                header.style.background = 'linear-gradient(135deg, #22559F, #1A437C)'; 
+                header.style.background = 'linear-gradient(135deg, #22559F, #1A437C)';
                 icon.innerHTML = '<i class="fas fa-hourglass-half" style="color: #bfdbfe;"></i>';
                 dashBtn.style.display = 'flex';
                 dashBtn.className = 'btn btn-back';
@@ -236,8 +234,9 @@
         }
 
         async function checkStatus(maxAttempts) {
-            if (!childID && !orderId) {
-                showResult('failed', 'خطأ في الرابط', 'لم يتم العثور على معلومات الدفع',
+            // ✅ ISSUE-41/د: childID إلزامي (منع IDOR)
+            if (!childID) {
+                showResult('failed', 'خطأ في الرابط', 'لم يتم العثور على كود الطفل',
                     'يمكنك العودة للوحة الأسرة للتحقق من حالة الاشتراك.');
                 return;
             }
@@ -246,8 +245,35 @@
 
             for (let i = 0; i < attempts; i++) {
                 try {
-                    if (orderId) {
-                        const res = await fetch('/api?action=getPaymentStatus&orderId=' + encodeURIComponent(orderId));
+                    // ✅ المسار الأساسي: pid + childID (الأكثر أماناً)
+                    if (pid) {
+                        const res = await fetch(
+                            '/api?action=getPaymentStatus&pid=' + encodeURIComponent(pid) +
+                            '&childID=' + encodeURIComponent(childID),
+                            { cache: 'no-store' }
+                        );
+                        const data = await res.json();
+
+                        if (data.status === 'paid') {
+                            showResult('success', '✅ تم الدفع بنجاح', 'تم تفعيل اشتراك طفلك',
+                                'سيتم إعادة توجيهك للوحة التحكم بعد لحظات...');
+                            setTimeout(() => { window.location.href = '/family-dashboard'; }, 3000);
+                            return;
+                        }
+
+                        if (data.status === 'failed') {
+                            showResult('failed', 'لم تكتمل العملية', 'فشل الدفع أو تم إلغاؤه',
+                                'يمكنك المحاولة مرة أخرى من لوحة الأسرة أو التواصل مع الدعم.');
+                            return;
+                        }
+                    }
+                    // ✅ المسار القديم: orderId + childID (backward compat)
+                    else if (orderId) {
+                        const res = await fetch(
+                            '/api?action=getPaymentStatus&orderId=' + encodeURIComponent(orderId) +
+                            '&childID=' + encodeURIComponent(childID),
+                            { cache: 'no-store' }
+                        );
                         const data = await res.json();
 
                         if (data.status === 'paid') {
@@ -264,12 +290,18 @@
                         }
                     }
 
-                    if (childID) {
-                        let famSession = '';
-                        try { famSession = sessionStorage.getItem('family_session') || localStorage.getItem('family_session') || ''; } catch (e) {}
-                        const res2 = await fetch('/api?action=family&innerAction=getChildDataForFamily&childID=' + encodeURIComponent(childID), {
-                            headers: famSession ? { 'Authorization': 'Bearer ' + famSession } : {}
-                        });
+                    // ✅ Fallback عبر جلسة الأسرة (يعمل حتى بدون pid/orderId)
+                    let famSession = '';
+                    try {
+                        famSession = sessionStorage.getItem('family_session')
+                                  || localStorage.getItem('family_session') || '';
+                    } catch (e) {}
+
+                    if (famSession) {
+                        const res2 = await fetch(
+                            '/api?action=family&innerAction=getChildDataForFamily&childID=' + encodeURIComponent(childID),
+                            { headers: { 'Authorization': 'Bearer ' + famSession }, cache: 'no-store' }
+                        );
                         const data2 = await res2.json();
 
                         if (data2.success) {
