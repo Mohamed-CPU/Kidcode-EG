@@ -4,6 +4,8 @@
 //  لتوفير حد Vercel Hobby (12 serverless function)
 // ================================================================
 
+import crypto from 'crypto';
+
 // ============================================================
 //  🕐 توقيت مصر
 // ============================================================
@@ -166,7 +168,7 @@ export default async function handler(req, res) {
       return handleCheckRevoked(req, res);
     case 'scan':
       return handleScan(req, res);
-    case 'createPaymobIntention':
+    case 'telegram':
       return handleTelegram(req, res);
     case 'contact':
       return handleContact(req, res);
@@ -225,8 +227,6 @@ export default async function handler(req, res) {
       return handleTestTelegram(req, res);
     case 'admin':
       return handleAdminRoute(req, res);
-    case 'checkRevoked':
-      return handleCheckRevoked(req, res);
     case 'createPaymobIntention':
       return handleCreatePaymobIntention(req, res);
     case 'paymobWebhook':
@@ -1952,6 +1952,30 @@ async function handleCreatePaymobIntention(req, res) {
     return res.status(400).json({ success: false, error: 'missing_params', message: 'بيانات ناقصة' });
   }
 
+  // ✅ ISSUE-41: rate-limit بالـ IP + childID (منع DoS على دفع الأسرة)
+  const { getClientIP, checkMultipleRateLimits, RATE_LIMITS } = await import('../lib/db/rate-limits.js');
+  const clientIP = getClientIP(req);
+
+  const rl = await checkMultipleRateLimits([
+    { config: RATE_LIMITS.PAYMENT_INIT_BY_IP_MINUTE,  key: clientIP },
+    { config: RATE_LIMITS.PAYMENT_INIT_BY_IP_HOUR,    key: clientIP },
+    { config: RATE_LIMITS.PAYMENT_INIT_BY_CHILD_HOUR, key: childID }
+  ]);
+
+  if (!rl.allowed) {
+    const retryAfterSec = rl.resetAt
+      ? Math.max(1, Math.ceil((new Date(rl.resetAt).getTime() - Date.now()) / 1000))
+      : 60;
+    console.warn(`🚫 [handleCreatePaymobIntention] rate-limited ip=${clientIP} child=${childID}`);
+    res.setHeader('Retry-After', String(retryAfterSec));
+    return res.status(429).json({
+      success: false,
+      error: 'rate_limited',
+      message: 'عدد كبير من محاولات الدفع. يرجى المحاولة لاحقاً.',
+      retryAfterSeconds: retryAfterSec
+    });
+  }
+
   try {
     const { supabaseAdmin } = await import('../lib/supabase.js');
     const { TABLES, COLS_CHILDREN } = await import('../lib/db/tables.js');
@@ -2020,10 +2044,14 @@ async function handleCreatePaymobIntention(req, res) {
     const paidCount = await countPaidPayments(childID);
     const type = paidCount > 0 ? 'renewal' : 'initial';
 
+    // ✅ ISSUE-41: توليد paymentId (UUID) قبل الاستدعاء — يُمرّر في redirection_url
+    const paymentId = crypto.randomUUID();
+
     const intention = await createPaymobIntention({
       amountEGP: finalPrice,
       planName: plan,
-      childId: childID
+      childId: childID,
+      paymentId: paymentId
     });
 
     if (!intention.success) {
@@ -2063,6 +2091,7 @@ async function handleCreatePaymobIntention(req, res) {
     const initialPaymentMethod = enabledMethods.length === 1 ? enabledMethods[0] : 'unknown';
 
     const paymentResult = await createPayment({
+      id: paymentId,
       childID,
       amountCents: Math.round(finalPrice * 100),
       plan,
@@ -2073,6 +2102,7 @@ async function handleCreatePaymobIntention(req, res) {
       attemptNumber: attemptNumber,
       paymentMethod: initialPaymentMethod
     });
+
 
     if (!paymentResult.success) {
       return res.status(500).json({ success: false, error: 'db_error', message: 'فشل حفظ بيانات الدفع' });
@@ -2112,9 +2142,10 @@ async function handlePaymobWebhook(req, res) {
 
     if (!obj) {
       console.warn('[paymobWebhook] missing obj');
-      return res.status(200).json({ ok: true });
+      return res.status(400).json({ ok: false, error: 'missing_obj' });
     }
 
+    // ✅ ISSUE-51: التحقق من HMAC (الحقول الموقّعة فقط)
     const { verifyPaymobHmac } = await import('../lib/paymob.js');
     const isValid = verifyPaymobHmac(obj, hmac);
 
@@ -2123,54 +2154,72 @@ async function handlePaymobWebhook(req, res) {
       return res.status(401).json({ ok: false, error: 'invalid_hmac' });
     }
 
+    // ✅ الحقول الموقّعة فقط — لا merchant_order_id (غير موقّع)
     const paymobOrderId = obj.order && obj.order.id;
-    const specialRef = obj.order && obj.order.merchant_order_id;
     const success = obj.success === true;
+    const isPending = obj.pending === true;
     const transactionId = obj.id;
+    const amountCents = obj.amount_cents;
 
     if (!paymobOrderId) {
       console.warn('[paymobWebhook] missing order id');
-      return res.status(200).json({ ok: true });
+      return res.status(400).json({ ok: false, error: 'missing_order_id' });
     }
 
-    const { getPaymentByOrderId } = await import('../lib/db/payments.js');
-    let payment = await getPaymentByOrderId(paymobOrderId);
-
-    let childId = payment ? payment.child_id : null;
-
-    if (!childId && specialRef) {
-      childId = String(specialRef).replace(/_[a-z0-9]+$/i, '');
+    // ✅ ISSUE-41: تجاهل الدفعات المعلقة (pending)
+    if (isPending) {
+      console.log(`[paymobWebhook] pending payment — ignoring | order=${paymobOrderId}`);
+      return res.status(200).json({ ok: true, pending: true });
     }
 
-    if (!childId) {
-      console.warn('[paymobWebhook] cannot determine child_id', { paymobOrderId, specialRef });
-      return res.status(200).json({ ok: true });
+    // ✅ ISSUE-51: لا نستخدم merchant_order_id — الاعتماد فقط على paymobOrderId (الموقّع)
+    const { getPaymentByOrderId, processPaymentWebhook, activateChildSubscription } = await import('../lib/db/payments.js');
+    const existingPayment = await getPaymentByOrderId(paymobOrderId);
+
+    if (!existingPayment) {
+      // ⚠️ قد تكون payment لم تُحفظ بعد (race condition) → 5xx ليُعيد Paymob
+      console.error('[paymobWebhook] payment not found for orderId:', paymobOrderId);
+      return res.status(503).json({ ok: false, error: 'payment_not_found_retry' });
     }
 
-    console.log(`🔔 [paymobWebhook] order=${paymobOrderId} | child=${childId} | success=${success} | ref=${specialRef}`);
+    // ✅ childId من DB (لا من أي حقل غير موقّع)
+    const childId = existingPayment.child_id;
 
-    const { processPaymentWebhook, activateChildSubscription } = await import('../lib/db/payments.js');
+    console.log(`🔔 [paymobWebhook] order=${paymobOrderId} | child=${childId} | success=${success} | amount=${amountCents} | tx=${transactionId}`);
 
+    // معالجة الـ webhook
     const result = await processPaymentWebhook({
       childId,
       paymobOrderId,
       success,
       metadata: {
         transactionId,
-        amount_cents: obj.amount_cents,
+        amount_cents: amountCents,
         integrationId: obj.integration_id
       }
     });
 
     if (!result.success) {
-      console.error('[paymobWebhook] process failed:', result.error);
-      return res.status(200).json({ ok: true });
+      console.error('[paymobWebhook] process failed:', result.error, '| permanent:', result.permanent);
+
+      // ✅ ISSUE-41: فشل مؤقت → 5xx ليُعيد Paymob
+      if (result.permanent === false) {
+        return res.status(503).json({ ok: false, error: result.error });
+      }
+
+      // فشل دائم (مثل amount_mismatch، child_id_mismatch) → 200 لتجنب loop
+      return res.status(200).json({ ok: true, processed: false, error: result.error });
     }
 
     if (result.alreadyPaid) {
       return res.status(200).json({ ok: true, already_paid: true });
     }
 
+    if (result.alreadyRefunded) {
+      return res.status(200).json({ ok: true, already_refunded: true });
+    }
+
+    // ✅ ISSUE-41: تفعيل الاشتراك + فحص الفشل
     if (success && result.payment) {
       const activation = await activateChildSubscription({
         childId,
@@ -2178,67 +2227,71 @@ async function handlePaymobWebhook(req, res) {
         paymentType: result.payment.type
       });
 
-      if (activation.success) {
-        console.log(`✅ [paymobWebhook] تم تفعيل ${childId} حتى ${activation.newExpiry}`);
+      if (!activation.success) {
+        console.error('[paymobWebhook] activate failed:', activation.error);
+        // ✅ 5xx ليُعيد Paymob
+        return res.status(503).json({ ok: false, error: 'activation_failed', detail: activation.error });
+      }
 
-        try {
-          const { supabaseAdmin } = await import('../lib/supabase.js');
-          const { TABLES, COLS_CHILDREN } = await import('../lib/db/tables.js');
-          const { sendClientEmail } = await import('../lib/email/brevo.js');
+      console.log(`✅ [paymobWebhook] تم تفعيل ${childId} حتى ${activation.newExpiry}`);
 
-          const { data: child } = await supabaseAdmin
-            .from(TABLES.CHILDREN)
-            .select('*')
-            .eq(COLS_CHILDREN.child_id, childId)
-            .maybeSingle();
+      // إرسال البريد (best-effort — لا يؤثر على الرد)
+      try {
+        const { supabaseAdmin } = await import('../lib/supabase.js');
+        const { TABLES, COLS_CHILDREN } = await import('../lib/db/tables.js');
+        const { sendClientEmail } = await import('../lib/email/brevo.js');
 
-          if (child) {
-            const email = String(child[COLS_CHILDREN.email_code] || '').trim();
-            if (email) {
-              const qrUrl = String(child[COLS_CHILDREN.qr_code_pics] || '').trim();
-              const childLink = String(child[COLS_CHILDREN.child_link] || '').trim();
+        const { data: child } = await supabaseAdmin
+          .from(TABLES.CHILDREN)
+          .select('*')
+          .eq(COLS_CHILDREN.child_id, childId)
+          .maybeSingle();
 
-              const emailResult = await sendClientEmail(
-                email,
-                childId,
-                childLink,
-                qrUrl,
-                'active',
-                'confirmed'
-              );
+        if (child) {
+          const email = String(child[COLS_CHILDREN.email_code] || '').trim();
+          if (email) {
+            const qrUrl = String(child[COLS_CHILDREN.qr_code_pics] || '').trim();
+            const childLink = String(child[COLS_CHILDREN.child_link] || '').trim();
 
-              console.log(`📧 [paymobWebhook] payment success email: ${emailResult.success}`);
+            const emailResult = await sendClientEmail(
+              email,
+              childId,
+              childLink,
+              qrUrl,
+              'active',
+              'confirmed'
+            );
 
-              if (emailResult.success) {
-                await supabaseAdmin
-                  .from(TABLES.CHILDREN)
-                  .update({ [COLS_CHILDREN.email_sent]: 'تم' })
-                  .eq(COLS_CHILDREN.child_id, childId);
-              }
+            console.log(`📧 [paymobWebhook] payment success email: ${emailResult.success}`);
+
+            if (emailResult.success) {
+              await supabaseAdmin
+                .from(TABLES.CHILDREN)
+                .update({ [COLS_CHILDREN.email_sent]: 'تم' })
+                .eq(COLS_CHILDREN.child_id, childId);
             }
           }
-        } catch (emailErr) {
-          console.error('[paymobWebhook] email error:', emailErr.message);
         }
-
-        try {
-          const { notifyFamily } = await import('../lib/notify.js');
-          await notifyFamily({
-            childID: childId,
-            eventType: 'child_update',
-            eventData: { changedFields: ['تم تجديد الاشتراك بنجاح'] }
-          });
-        } catch (e) {}
-      } else {
-        console.error('[paymobWebhook] activate failed:', activation.error);
+      } catch (emailErr) {
+        console.error('[paymobWebhook] email error:', emailErr.message);
       }
+
+      try {
+        const { notifyFamily } = await import('../lib/notify.js');
+        await notifyFamily({
+          childID: childId,
+          eventType: 'child_update',
+          eventData: { changedFields: ['تم تجديد الاشتراك بنجاح'] }
+        });
+      } catch (e) {}
     }
 
     return res.status(200).json({ ok: true });
 
   } catch (error) {
     console.error('[paymobWebhook] exception:', error.message);
-    return res.status(200).json({ ok: true });
+    // ✅ 5xx ليُعيد Paymob (الأخطاء العامة مؤقتة)
+    return res.status(500).json({ ok: false, error: 'internal_error' });
   }
 }
 
@@ -2247,17 +2300,64 @@ async function handlePaymobWebhook(req, res) {
 // ============================================================
 async function handleGetPaymentStatus(req, res) {
   try {
+    // ✅ ISSUE-41/د: rate-limit بالـ IP (يمنع التعداد)
+    const { getClientIP, checkRateLimit, RATE_LIMITS } = await import('../lib/db/rate-limits.js');
+    const clientIP = getClientIP(req);
+    const rl = await checkRateLimit({ config: RATE_LIMITS.PAYMENT_STATUS_BY_IP, key: clientIP });
+    if (!rl.allowed) {
+      return res.status(429).json({ success: false, error: 'rate_limited', status: 'unknown' });
+    }
+
+    const pid = String((req.query && req.query.pid) || (req.body && req.body.pid) || '').trim();
+    const childID = String((req.query && req.query.childID) || (req.body && req.body.childID) || '').trim().toUpperCase();
+
+    // ✅ ISSUE-41/د: childID إلزامي (منع IDOR)
+    if (!childID) {
+      return res.status(400).json({ success: false, error: 'missing_child_id', status: 'unknown' });
+    }
+
+    // ✅ المسار الجديد: pid (UUID) — لا يكشف ترتيب الدفعات
+    if (pid) {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(pid)) {
+        return res.status(400).json({ success: false, error: 'invalid_pid', status: 'unknown' });
+      }
+
+      const { supabaseAdmin } = await import('../lib/supabase.js');
+      const { TABLES } = await import('../lib/db/tables.js');
+
+      const { data: payment } = await supabaseAdmin
+        .from(TABLES.PAYMENTS)
+        .select('id, child_id, status, paid_at, plan, type')
+        .eq('id', pid)
+        .eq('child_id', childID)
+        .maybeSingle();
+
+      if (!payment) {
+        return res.status(200).json({ success: true, status: 'unknown' });
+      }
+
+      return res.status(200).json({
+        success: true,
+        status: payment.status,
+        paidAt: payment.paid_at,
+        plan: payment.plan,
+        type: payment.type
+      });
+    }
+
+    // ⚠️ المسار القديم: orderId + childID (backward compat)
     const orderIdRaw = (req.query && req.query.orderId) || (req.body && req.body.orderId);
     const orderId = parseInt(orderIdRaw, 10);
 
     if (!orderId || isNaN(orderId)) {
-      return res.status(400).json({ success: false, error: 'missing_order_id' });
+      return res.status(400).json({ success: false, error: 'missing_order_id_or_pid', status: 'unknown' });
     }
 
     const { getPaymentByOrderId } = await import('../lib/db/payments.js');
     const payment = await getPaymentByOrderId(orderId);
 
-    if (!payment) {
+    // ✅ فحص childID مطابق (منع IDOR)
+    if (!payment || payment.child_id !== childID) {
       return res.status(200).json({ success: true, status: 'unknown' });
     }
 
