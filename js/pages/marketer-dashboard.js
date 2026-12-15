@@ -151,15 +151,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 statsGrid.style.display = 'grid';
                 ordersSection.style.display = 'block';
 
-                function escapeHtmlLocal(str) {
-                    return String(str === null || str === undefined ? '' : str)
-                        .replace(/&/g, '&amp;')
-                        .replace(/</g, '&lt;')
-                        .replace(/>/g, '&gt;')
-                        .replace(/"/g, '&quot;')
-                        .replace(/'/g, '&#039;');
-                }
-
                 if (stats.orders && stats.orders.length > 0) {
                     let html = '';
                     stats.orders.forEach(order => {
@@ -167,14 +158,14 @@ document.addEventListener('DOMContentLoaded', function() {
                         const badgeText = order.isEarned ? '✅ مستحق' : '⏳ معلق';
                         html += `
                             <tr>
-                                <td><strong>${escapeHtmlLocal(order.childID)}</strong></td>
-                                <td>${escapeHtmlLocal(order.childName)}</td>
-                                <td>${escapeHtmlLocal(order.plan)}</td>
-                                <td>${escapeHtmlLocal(order.originalPrice)}</td>
-                                <td>${escapeHtmlLocal(order.finalPrice)}</td>
-                                <td><strong>${escapeHtmlLocal(order.commission)}</strong></td>
-                                <td>${escapeHtmlLocal(order.registrationDate)}</td>
-                                <td>${escapeHtmlLocal(order.daysAgo)} يوم</td>
+                                <td><strong>${order.childID}</strong></td>
+                                <td>${order.childName}</td>
+                                <td>${order.plan}</td>
+                                <td>${order.originalPrice}</td>
+                                <td>${order.finalPrice}</td>
+                                <td><strong>${order.commission}</strong></td>
+                                <td>${order.registrationDate}</td>
+                                <td>${order.daysAgo} يوم</td>
                                 <td><span class="${badgeClass}">${badgeText}</span></td>
                             </tr>
                         `;
@@ -511,11 +502,12 @@ function formatShortDate(dateStr) {
         stopMarketerPolling();
         marketerTelegramPollingInterval = setInterval(async () => {
             try {
-                const response = await mdFetch('/api?action=telegram', {
+                const response = await fetch('/api?action=telegram', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        innerAction: 'getMarketerTelegramStatus'
+                        innerAction: 'getMarketerTelegramStatus',
+                        marketerCode: code
                     })
                 });
                 const data = await response.json();
