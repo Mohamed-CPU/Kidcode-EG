@@ -161,6 +161,15 @@ document.addEventListener('DOMContentLoaded', function() {
             const result = await response.json();
 
             if (result.success) {
+                // H-82: تأكد من وجود sessionToken قبل الحفظ
+                if (!result.sessionToken) {
+                    messageDiv.className = 'message-box error';
+                    messageDiv.textContent = '⚠️ خطأ: لم يتم استلام رمز الجلسة من الخادم.';
+                    messageDiv.style.display = 'block';
+                    loginBtn.disabled = false;
+                    loginBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> تسجيل الدخول';
+                    return;
+                }
                 // ✅ حفظ الجلسة القادمة من السيرفر
                 saveMarketerSession(result.code, result.name || '', result.sessionToken, result.expiresAt);
 

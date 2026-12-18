@@ -17,6 +17,17 @@ function mdFetch(url, options = {}) {
     return fetch(url, options);
 }
 
+// ✅ C-14: دالة escapeHtml — لحماية من XSS عند إدخال HTML
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
 if (!window.Utils) {
     console.warn('⚠️ utils.js لم يتم تحميله، استخدام دوال احتياطية');
     window.Utils = {
@@ -158,14 +169,14 @@ document.addEventListener('DOMContentLoaded', function() {
                         const badgeText = order.isEarned ? '✅ مستحق' : '⏳ معلق';
                         html += `
                             <tr>
-                                <td><strong>${order.childID}</strong></td>
-                                <td>${order.childName}</td>
-                                <td>${order.plan}</td>
-                                <td>${order.originalPrice}</td>
-                                <td>${order.finalPrice}</td>
-                                <td><strong>${order.commission}</strong></td>
-                                <td>${order.registrationDate}</td>
-                                <td>${order.daysAgo} يوم</td>
+                                <td><strong>${escapeHtml(order.childID)}</strong></td>
+                                <td>${escapeHtml(order.childName)}</td>
+                                <td>${escapeHtml(order.plan)}</td>
+                                <td>${escapeHtml(order.originalPrice)}</td>
+                                <td>${escapeHtml(order.finalPrice)}</td>
+                                <td><strong>${escapeHtml(order.commission)}</strong></td>
+                                <td>${escapeHtml(order.registrationDate)}</td>
+                                <td>${escapeHtml(order.daysAgo)} يوم</td>
                                 <td><span class="${badgeClass}">${badgeText}</span></td>
                             </tr>
                         `;
