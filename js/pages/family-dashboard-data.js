@@ -65,6 +65,13 @@
         deleteConfirmCheck: document.getElementById('deleteConfirmCheck'),
         confirmDeleteBtn: document.getElementById('confirmDeleteBtn'),
 
+        // 🆕 Free Plan UI refs
+        deleteModalWarningBox: document.getElementById('deleteModalWarningBox'),
+        deleteRefundLinkBox: document.getElementById('deleteRefundLinkBox'),
+        deleteFreePlanBox: document.getElementById('deleteFreePlanBox'),
+        deleteConfirmCheckText: document.getElementById('deleteConfirmCheckText'),
+        confirmDeleteBtnText: document.getElementById('confirmDeleteBtnText'),
+
         // ✅ Disable Modal
         openDisableModalBtn: document.getElementById('openDisableModalBtn'),
         disableAccountModal: document.getElementById('disableAccountModal'),
@@ -658,7 +665,11 @@ function openPaymentPage(childID, currentPlan) {
         // إعادة تفعيل زر الحذف/الاسترداد
         if (els.openDeleteModalBtn) {
             els.openDeleteModalBtn.disabled = false;
-            els.openDeleteModalBtn.innerHTML = '<i class="fas fa-trash-alt"></i> إلغاء الاشتراك واسترداد المدفوعات وحذف البيانات نهائياً';
+            if (isFreePlan(data)) {
+                els.openDeleteModalBtn.innerHTML = '<i class="fas fa-trash-alt"></i> حذف البيانات نهائياً';
+            } else {
+                els.openDeleteModalBtn.innerHTML = '<i class="fas fa-trash-alt"></i> إلغاء الاشتراك واسترداد المدفوعات وحذف البيانات نهائياً';
+            }
         }
     }
 
@@ -1117,6 +1128,16 @@ function formatBirthDateForDisplay(dateStr) {
     // ============================================================
     //  Delete Account
     // ============================================================
+
+    // 🆕 Helper: هل الطفل على خطة مجانية / بدون مدفوعات؟
+    // - true → حذف مباشر (deleteChildAccount)
+    // - false → استرداد (requestRefund)
+    function isFreePlan(data) {
+        const d = data || state.childData;
+        if (!d) return false;
+        return !d.hasPaidHistory || d.plan === 'عرض بداية الإطلاق';
+    }
+
     function openDeleteModal() {
         if (!els.deleteAccountModal) return;
 
@@ -1146,7 +1167,7 @@ function formatBirthDateForDisplay(dateStr) {
     }
 
     // ✅ عرض فورم الحذف العادي
-        function showDeleteForm() {
+    function showDeleteForm() {
         // ✅ شيل كلاس court-mode
         if (els.deleteAccountModal) {
             els.deleteAccountModal.classList.remove('court-mode');
@@ -1155,6 +1176,29 @@ function formatBirthDateForDisplay(dateStr) {
         if (els.courtWarningBox) els.courtWarningBox.style.display = 'none';
         if (els.deleteModalActions) els.deleteModalActions.style.display = 'flex';
         if (els.deleteFormSection) els.deleteFormSection.style.display = 'block';
+
+        // ✅ تحديث المحتوى حسب نوع الخطة (مجانية / مدفوعة)
+        const isFree = isFreePlan();
+
+        if (els.deleteModalWarningBox) {
+            els.deleteModalWarningBox.style.display = isFree ? 'none' : 'block';
+        }
+        if (els.deleteRefundLinkBox) {
+            els.deleteRefundLinkBox.style.display = isFree ? 'none' : 'block';
+        }
+        if (els.deleteFreePlanBox) {
+            els.deleteFreePlanBox.style.display = isFree ? 'block' : 'none';
+        }
+        if (els.deleteConfirmCheckText) {
+            els.deleteConfirmCheckText.textContent = isFree
+                ? 'أتحمل كامل المسؤولية عن هذا القرار، وأقر بأنني أريد حذف البيانات نهائياً.'
+                : 'أتحمل كامل المسؤولية عن هذا القرار، وأقر بأنني قرأت سياسة الاسترداد.';
+        }
+        if (els.confirmDeleteBtnText) {
+            els.confirmDeleteBtnText.textContent = isFree
+                ? 'حذف البيانات نهائياً'
+                : 'تأكيد الحذف';
+        }
 
         // Reset فورم الحذف
         if (els.deletePasswordInput) els.deletePasswordInput.value = '';
@@ -1188,8 +1232,14 @@ function formatBirthDateForDisplay(dateStr) {
             return;
         }
 
-        // Final confirmation
-        if (!confirm('🚨 سيتم تقديم طلب استرداد وإلغاء اشتراك الطفل. هل أنت متأكد؟')) {
+        const isFree = isFreePlan();
+
+        // Final confirmation — نص مختلف حسب نوع الخطة
+        const confirmMsg = isFree
+            ? '🚨 سيتم حذف بيانات الطفل نهائياً وإلغاء الاشتراك المجاني. هل أنت متأكد؟'
+            : '🚨 سيتم تقديم طلب استرداد وإلغاء اشتراك الطفل. هل أنت متأكد؟';
+
+        if (!confirm(confirmMsg)) {
             return;
         }
 
@@ -1197,36 +1247,70 @@ function formatBirthDateForDisplay(dateStr) {
         els.confirmDeleteBtn.disabled = true;
 
         try {
-            const result = await apiCall('requestRefund', {
-                childID: getChildID(),
-                password: password,
-                session: getSession(),
-                reason: "طلب استرداد من لوحة الأسرة"
-            }, 'POST');
+            let result;
 
-            console.log('📩 requestRefund:', result);
+            if (isFree) {
+                // ✅ خطة مجانية / بدون دفع → حذف مباشر
+                result = await apiCall('deleteChildAccount', {
+                    childID: getChildID(),
+                    password: password,
+                    session: getSession()
+                }, 'POST');
 
-            if (result.success) {
-                closeDeleteModal();
-                alert('✅ تم تقديم طلب الاسترداد بنجاح. سيتم مراجعته وحذف البيانات.');
-                window.location.reload();
+                console.log('📩 deleteChildAccount:', result);
 
+                if (result.success) {
+                    closeDeleteModal();
+                    alert('✅ تم حذف بيانات الطفل نهائياً.');
+                    try {
+                        sessionStorage.clear();
+                        localStorage.clear();
+                    } catch (e) {}
+                    setTimeout(function() {
+                        window.location.replace('/family-login');
+                    }, 600);
+                    return;
+                }
             } else {
-                showLoader(false);
-                els.confirmDeleteBtn.disabled = false;
+                // ✅ خطة مدفوعة → استرداد (السلوك الحالي)
+                result = await apiCall('requestRefund', {
+                    childID: getChildID(),
+                    password: password,
+                    session: getSession(),
+                    reason: "طلب استرداد من لوحة الأسرة"
+                }, 'POST');
 
-                // Handle errors
-                if (result.error && result.error.indexOf('كلمة السر') !== -1) {
-                    showFieldError('deletePassword', 'كلمة السر غير صحيحة');
-                } else if (result.error === 'service_used' || result.error === 'beyond_14_days') {
-                    alert('❌ غير مؤهل للاسترداد: ' + (result.message || 'تجاوزت الشروط.'));
-                } else {
-                    alert('❌ ' + (result.error || 'فشل تقديم الطلب'));
+                console.log('📩 requestRefund:', result);
+
+                if (result.success) {
+                    closeDeleteModal();
+                    alert('✅ تم تقديم طلب الاسترداد بنجاح. سيتم مراجعته وحذف البيانات.');
+                    window.location.reload();
+                    return;
                 }
             }
 
+            // Handle errors (مشتركة)
+            showLoader(false);
+            els.confirmDeleteBtn.disabled = false;
+
+            if (result.error && result.error.indexOf('كلمة السر') !== -1) {
+                showFieldError('deletePassword', 'كلمة السر غير صحيحة');
+            } else if (result.error === 'COURT_REQUESTED') {
+                // COURT_REQUESTED ظهر بعد فتح المودال
+                showCourtWarning();
+                if (els.deleteFormSection) els.deleteFormSection.style.display = 'none';
+                if (els.deleteModalActions) els.deleteModalActions.style.display = 'none';
+                showLoader(false);
+                return;
+            } else if (result.error === 'service_used' || result.error === 'beyond_14_days') {
+                alert('❌ غير مؤهل للاسترداد: ' + (result.message || 'تجاوزت الشروط.'));
+            } else {
+                alert('❌ ' + (result.error || 'فشل تنفيذ الطلب'));
+            }
+
         } catch (err) {
-            console.error('❌ requestRefund error:', err);
+            console.error('❌ handleDeleteAccount error:', err);
             showLoader(false);
             els.confirmDeleteBtn.disabled = false;
             alert('تعذر الاتصال بالخادم. حاول مرة أخرى.');
