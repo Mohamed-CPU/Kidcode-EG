@@ -447,6 +447,7 @@ async function handleTelegram(req, res) {
     'setNotificationMethod',
     'getTelegramStatus',
     'generateMarketerLinkToken',
+    'requestMarketerUnlinkOTP',
     'unlinkMarketerTelegram',
     'setMarketerNotificationMethod',
     'getMarketerTelegramStatus'
