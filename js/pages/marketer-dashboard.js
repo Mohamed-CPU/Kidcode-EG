@@ -456,27 +456,36 @@ function formatShortDate(dateStr) {
     }
 
     // ✅ عرض Modal
-    function showMarketerTelegramModal(deepLink, expiresAt) {
-        if (!linkModal) return;
+function showMarketerTelegramModal(deepLink, expiresAt) {
+    if (!linkModal) return;
 
-        linkErrorBox.style.display = 'none';
+    linkErrorBox.style.display = 'none';
+    qrImage.style.display = 'none';
+    qrImage.style.visibility = 'visible';
+    qrImage.removeAttribute('src');
+    qrLoading.innerHTML = '<p>جاري تحميل QR...</p>';
+    qrLoading.style.display = 'block';
+    linkingStatusText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> في انتظار الربط...';
+
+    openTelegramLink.href = deepLink;
+    openTelegramLink.style.display = 'flex';
+
+    // QR Code
+    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(deepLink)}`;
+
+    // 🔧 FIX: visibility: hidden + display: block BEFORE src (same as family-dashboard fix)
+    qrImage.style.visibility = 'hidden';
+    qrImage.style.display = 'block';
+
+    qrImage.onload = () => {
+        qrLoading.style.display = 'none';
+        qrImage.style.visibility = 'visible';
+    };
+    qrImage.onerror = () => {
+        qrLoading.innerHTML = '<p style="color: var(--danger-color);">⚠️ فشل تحميل QR</p>';
         qrImage.style.display = 'none';
-        qrLoading.style.display = 'block';
-        linkingStatusText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> في انتظار الربط...';
-
-        openTelegramLink.href = deepLink;
-        openTelegramLink.style.display = 'flex';
-
-        // QR Code
-        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(deepLink)}`;
-        qrImage.onload = () => {
-            qrLoading.style.display = 'none';
-            qrImage.style.display = 'block';
-        };
-        qrImage.onerror = () => {
-            qrLoading.innerHTML = '<p style="color: var(--danger-color);">⚠️ فشل تحميل QR</p>';
-        };
-        qrImage.src = qrUrl;
+    };
+    qrImage.src = qrUrl;
 
         linkModal.style.display = 'flex';
         linkModal.classList.add('show');
