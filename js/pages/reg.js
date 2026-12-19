@@ -11,6 +11,19 @@ let marketerValidationTimeout = null;
 
 console.log('✅ reg.js تم تحميل');
 
+// 🔒 H-83: escapeHtml — protection against HTML injection
+// - يحوّل < > & " ' لرموز آمنة
+// - يمنع user data (مثل ?ref=) من التحول لـ HTML قابل للتنفيذ
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
 // ============================================================
 //  👁️ togglePasswordVisibility — إظهار / إخفاء كلمة السر
 //  الاستخدام: onclick="togglePasswordVisibility('childPassword', this)"
@@ -620,7 +633,7 @@ function showRefBadge(code, discount) {
     badge.setAttribute('data-discount', String(discount || 10)); // ✅ حفظ النسبة
     badge.innerHTML =
         '<span class="ref-code-icon">🎁</span>' +
-        '<span class="ref-code-text">كود المسوق مُفعّل: <strong>' + code + '</strong></span>' +
+        '<span class="ref-code-text">كود المسوق مُفعّل: <strong>' + escapeHtml(code) + '</strong></span>' +
         '<span class="ref-code-lock" title="مقفل">🔒</span>';
 
     formGroup.appendChild(badge);
@@ -687,7 +700,7 @@ function showInvalidRefModal(code) {
         '<div class="invalid-ref-modal">' +
             '<div class="invalid-ref-icon">❌</div>' +
             '<h3>كود المسوق غير صحيح</h3>' +
-            '<p>الكود <strong style="direction:ltr; display:inline-block;">' + code + '</strong> غير موجود في النظام أو تم حذفه.</p>' +
+            '<p>الكود <strong style="direction:ltr; display:inline-block;">' + escapeHtml(code) + '</strong> غير موجود في النظام أو تم حذفه.</p>' +
             '<p>يمكنك المتابعة والتسجيل بدون كود مسوق.</p>' +
             '<a href="/reg.html" class="btn-ref-continue">' +
                 '🔄 المتابعة بدون كود مسوق' +

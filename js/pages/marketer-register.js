@@ -44,6 +44,22 @@ document.addEventListener('DOMContentLoaded', function() {
         messageDiv.style.display = 'block';
     }
 
+    // 🔒 H-88: validatePassword — التحقق من قوة كلمة السر
+    //   نفس منطق validateChildPassword (reg.js) + family-write.js
+    //   - 8 أحرف على الأقل
+    //   - حرف إنجليزي + رقم + رمز خاص
+    //   - منع الحروف العربية
+    function validatePassword(pwd) {
+        if (!pwd || typeof pwd !== 'string') return false;
+        if (pwd.length < 8) return false;
+        if (!/[A-Za-z]/.test(pwd)) return false;
+        if (!/[0-9]/.test(pwd)) return false;
+        const SPECIAL_CHARS = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~`]/;
+        if (!SPECIAL_CHARS.test(pwd)) return false;
+        if (/[\u0600-\u06FF]/.test(pwd)) return false;
+        return true;
+    }
+
     function getSelectedNotificationMethod() {
         const checked = document.querySelector('input[name="notificationMethod"]:checked');
         return checked ? checked.value : 'email';
@@ -114,8 +130,8 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
 
-        if (password.length < 8) {
-            showError('كلمة السر يجب أن تكون 8 أحرف على الأقل.');
+        if (!validatePassword(password)) {
+            showError('كلمة السر يجب أن تحتوي على: 8 أحرف على الأقل، حرف إنجليزي، رقم، ورمز خاص (@ # $ % !).');
             resetButton();
             passInput.focus();
             return;
