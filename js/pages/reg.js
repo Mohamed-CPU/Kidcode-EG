@@ -983,7 +983,7 @@ async function generateParentQR(parentType) {
                     Math.round((modalState.currentLinkExpiry - Date.now()) / 1000));
 
         // QR
-        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(data.deepLink)}`;
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(data.deepLink)}&v=3.6`;
         qrImage.onload = () => {
             qrLoading.style.display = 'none';
             qrImage.style.display = 'block';
