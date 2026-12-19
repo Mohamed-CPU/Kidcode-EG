@@ -1072,8 +1072,8 @@
             <p>هذا الإجراء <strong>لا يمكن التراجع عنه</strong></p>
         </div>
 
-        <!-- Warnings -->
-        <div class="fd-warnings-box">
+        <!-- Warnings (للخطة المدفوعة) -->
+        <div class="fd-warnings-box" id="deleteModalWarningBox">
             <p class="warnings-title">⚠️ بمجرد تأكيد الحذف:</p>
             <ul class="warnings-list">
                 <li><i class="fas fa-times"></i> لن تسترد أي مبالغ مدفوعة بعد 14 يوم من تاريخ التسجيل</li>
@@ -1083,8 +1083,21 @@
             </ul>
         </div>
 
+        <!-- 🆕 Friendly Box للخطة المجانية (يظهر بدل الـ Warnings) -->
+        <div id="deleteFreePlanBox" style="display: none;">
+            <div class="fd-warnings-box" style="background: #EFF6FF; border-right: 4px solid #22559F;">
+                <p class="warnings-title" style="color: #1E3A8A;">🎁 حسابك على الخطة المجانية</p>
+                <ul class="warnings-list">
+                    <li style="color: #1E3A8A;"><i class="fas fa-check-circle" style="color: var(--secondary-color);"></i> <strong>لا توجد قيمة مستحقة للاسترداد</strong></li>
+                    <li style="color: #1E3A8A;"><i class="fas fa-trash-alt" style="color: var(--danger-color);"></i> سيتم <strong>حذف البيانات نهائياً</strong></li>
+                    <li style="color: #1E3A8A;"><i class="fas fa-fingerprint" style="color: var(--danger-color);"></i> سيتم تعطيل بصمة الوجه</li>
+                    <li style="color: #1E3A8A;"><i class="fas fa-sign-out-alt" style="color: var(--danger-color);"></i> سيتم إنهاء جميع الجلسات فوراً</li>
+                </ul>
+            </div>
+        </div>
+
         <!-- Refund Policy Link -->
-        <div class="fd-refund-link-box">
+        <div class="fd-refund-link-box" id="deleteRefundLinkBox">
             <p>
                 📖 للمزيد راجع:
                 <a href="/refund-policy" target="_blank" rel="noopener">
@@ -1120,10 +1133,10 @@
         </div>
 
         <!-- Confirmation Checkbox -->
-                <div class="fd-checkbox-group fd-danger-checkbox">
+        <div class="fd-checkbox-group fd-danger-checkbox">
             <input type="checkbox" id="deleteConfirmCheck">
             <label for="deleteConfirmCheck">
-                <strong>أتحمل كامل المسؤولية عن هذا القرار، وأقر بأنني قرأت سياسة الاسترداد.</strong>
+                <strong id="deleteConfirmCheckText">أتحمل كامل المسؤولية عن هذا القرار، وأقر بأنني قرأت سياسة الاسترداد.</strong>
             </label>
         </div>
 
@@ -1153,7 +1166,7 @@
                     </button>
                     <button type="button" class="btn btn-danger" id="confirmDeleteBtn" disabled>
                         <i class="fas fa-trash-alt"></i>
-                        تأكيد الحذف
+                        <span id="confirmDeleteBtnText">تأكيد الحذف</span>
                     </button>
                 </div>
 
