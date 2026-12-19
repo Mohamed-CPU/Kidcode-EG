@@ -430,6 +430,371 @@
     opacity: 0.8;
 }
 
+/* ============================================================
+   🎉 Success Modal — Overlay Fixed (Reg)
+   ============================================================ */
+.success-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(15, 23, 42, 0.72);
+    backdrop-filter: blur(5px);
+    overflow-y: auto;
+}
+
+.success-modal-overlay.show {
+    display: flex;
+}
+
+.success-modal-new {
+    background: #ffffff;
+    width: 100%;
+    max-width: 460px;
+    max-height: 92vh;
+    overflow-y: auto;
+    border-radius: 24px;
+    padding: 28px 22px 22px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.28);
+    position: relative;
+    margin: auto;
+}
+
+.success-icon-header i {
+    font-size: 3.4rem;
+    color: var(--secondary-color);
+    margin-bottom: 8px;
+}
+
+.success-title {
+    font-size: 1.4rem;
+    font-weight: 900;
+    color: var(--primary-color);
+    margin: 0 0 16px;
+}
+
+.child-code-box {
+    background: #EFF6FF;
+    border: 2px dashed var(--primary-color);
+    border-radius: 14px;
+    padding: 12px 16px;
+    margin-bottom: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.child-code-label {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    font-weight: 700;
+}
+
+.child-code-value {
+    font-size: 1.6rem;
+    font-weight: 900;
+    color: var(--primary-color);
+    direction: ltr;
+    font-family: 'Courier New', monospace;
+    letter-spacing: 1px;
+}
+
+.modal-payment-section,
+.modal-section-telegram,
+.modal-section-email {
+    margin-bottom: 16px;
+}
+
+.payment-required-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #FEF3C7;
+    color: #92400E;
+    padding: 8px 16px;
+    border-radius: 30px;
+    font-weight: 800;
+    font-size: 0.9rem;
+    margin-bottom: 10px;
+}
+
+.payment-required-desc {
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    line-height: 1.7;
+    margin: 0 0 14px;
+}
+
+.btn-go-to-payment {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+    color: #fff;
+    padding: 14px 20px;
+    border-radius: 40px;
+    font-weight: 800;
+    text-decoration: none;
+    margin-bottom: 10px;
+    min-height: 50px;
+}
+
+.payment-required-hint {
+    font-size: 0.75rem;
+    color: var(--text-light);
+    margin: 0;
+}
+
+.telegram-header-modal {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 1rem;
+    color: var(--primary-color);
+    margin-bottom: 6px;
+}
+
+.telegram-header-modal i {
+    color: #0088CC;
+    font-size: 1.2rem;
+}
+
+.telegram-desc-modal {
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    margin: 0 0 12px;
+}
+
+.parent-type-selector {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.parent-type-option input {
+    display: none;
+}
+
+.parent-type-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px;
+    border: 2px solid var(--border-color);
+    border-radius: 12px;
+    cursor: pointer;
+    background: #fff;
+    font-weight: 700;
+    transition: all 0.2s ease;
+}
+
+.parent-type-option input:checked + .parent-type-content {
+    border-color: var(--primary-color);
+    background: #EFF6FF;
+    color: var(--primary-color);
+}
+
+.qr-code-container-new {
+    background: #F8FAFC;
+    border: 2px dashed var(--border-color);
+    border-radius: 14px;
+    padding: 14px;
+    min-height: 240px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+}
+
+.qr-code-container-new img {
+    max-width: 220px;
+    width: 100%;
+    border-radius: 12px;
+}
+
+.qr-loading {
+    color: var(--text-secondary);
+    font-size: 0.88rem;
+    text-align: center;
+}
+
+.qr-loading i {
+    font-size: 1.6rem;
+    display: block;
+    margin-bottom: 6px;
+    color: var(--primary-color);
+}
+
+.linking-status-modal {
+    background: #F0F9FF;
+    border-right: 4px solid #0088CC;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--primary-color);
+}
+
+.linking-status-modal p {
+    margin: 0;
+}
+
+.countdown-text {
+    font-size: 0.8rem;
+    color: var(--text-secondary) !important;
+    margin-top: 4px !important;
+    font-weight: 600 !important;
+}
+
+.btn-open-telegram {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    background: #0088CC;
+    color: #fff;
+    padding: 12px 18px;
+    border-radius: 40px;
+    font-weight: 800;
+    text-decoration: none;
+    min-height: 48px;
+    margin-bottom: 8px;
+}
+
+.linked-success-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #E8F5EE;
+    color: #166534;
+    padding: 8px 16px;
+    border-radius: 30px;
+    font-weight: 800;
+    font-size: 0.9rem;
+    margin: 10px 0;
+}
+
+.link-other-hint-modal {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    margin: 8px 0 10px;
+}
+
+.btn-link-other {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    background: #EFF6FF;
+    color: var(--primary-color);
+    border: 2px solid var(--primary-color);
+    padding: 10px 16px;
+    border-radius: 30px;
+    font-weight: 800;
+    cursor: pointer;
+    min-height: 44px;
+}
+
+.email-icon-modal {
+    font-size: 2.2rem;
+    color: var(--primary-color);
+    margin-bottom: 8px;
+}
+
+.email-address-modal {
+    font-weight: 900;
+    color: var(--primary-color);
+    direction: ltr;
+    margin: 6px 0 10px;
+    word-break: break-all;
+}
+
+.email-note-modal {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+.modal-final-actions {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-color);
+}
+
+.btn-modal-login {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    background: var(--secondary-color);
+    color: #fff;
+    padding: 12px 18px;
+    border-radius: 40px;
+    font-weight: 800;
+    text-decoration: none;
+    min-height: 48px;
+}
+
+/* ============================================================
+   ❌ Invalid Ref Modal (H-83) — Overlay Fixed
+   ============================================================ */
+.invalid-ref-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99998;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(4px);
+}
+
+.invalid-ref-modal {
+    background: #fff;
+    border-radius: 20px;
+    padding: 24px 20px;
+    max-width: 380px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+}
+
+.invalid-ref-icon {
+    font-size: 2.5rem;
+    margin-bottom: 10px;
+}
+
+.invalid-ref-modal h3 {
+    margin: 0 0 10px;
+    color: var(--danger-color);
+    font-weight: 900;
+}
+
+.btn-ref-continue {
+    display: inline-block;
+    margin-top: 14px;
+    background: var(--primary-color);
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 30px;
+    text-decoration: none;
+    font-weight: 800;
+}
+
 /* ===== رسائل الخطأ (كبسولة بحجم النص) ===== */
 .error-message.show {
     display: inline-block !important; /* بتاخد حجم الكلام بس */

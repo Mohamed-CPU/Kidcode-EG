@@ -24,6 +24,17 @@ function escapeHtml(str) {
         .replace(/'/g, '&#039;');
 }
 
+// 🔐 قراءة جلسة الأسرة (لطلبات ربط تليجرام بعد التسجيل)
+function getFamilySessionToken() {
+    try {
+        return sessionStorage.getItem('family_session')
+            || localStorage.getItem('family_session')
+            || '';
+    } catch (e) {
+        return '';
+    }
+}
+
 // ============================================================
 //  👁️ togglePasswordVisibility — إظهار / إخفاء كلمة السر
 //  الاستخدام: onclick="togglePasswordVisibility('childPassword', this)"
@@ -950,15 +961,22 @@ async function generateParentQR(parentType) {
 
     // إعادة تعيين العرض
     qrImage.style.display = 'none';
+    qrImage.style.visibility = 'visible';
+    qrImage.removeAttribute('src');
+    qrLoading.innerHTML = '<i class="fas fa-spinner fa-spin"></i><p>جاري توليد الرمز...</p>';
     qrLoading.style.display = 'block';
     linkingStatusText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> في انتظار الربط...';
     openTelegramBtn.style.display = 'flex';
     countdownEl.textContent = '05:00';
 
     try {
+        const authToken = getFamilySessionToken();
+        const tgHeaders = { 'Content-Type': 'application/json' };
+        if (authToken) tgHeaders['Authorization'] = 'Bearer ' + authToken;
+
         const res = await fetch('/api?action=telegram', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: tgHeaders,
             body: JSON.stringify({
                 innerAction: 'generateLinkToken',
                 childID: modalState.childID,
@@ -982,14 +1000,17 @@ async function generateParentQR(parentType) {
         console.log('⏱️ [generateParentQR] remaining (sec):',
                     Math.round((modalState.currentLinkExpiry - Date.now()) / 1000));
 
-        // QR
+        // QR (visibility:hidden + display:block قبل src لضمان إطلاق onload)
         const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(data.deepLink)}&v=3.6`;
+        qrImage.style.visibility = 'hidden';
+        qrImage.style.display = 'block';
         qrImage.onload = () => {
             qrLoading.style.display = 'none';
-            qrImage.style.display = 'block';
+            qrImage.style.visibility = 'visible';
         };
         qrImage.onerror = () => {
             qrLoading.innerHTML = '<p style="color: var(--danger-color);">⚠️ فشل تحميل QR</p>';
+            qrImage.style.display = 'none';
         };
         qrImage.src = qrUrl;
 
@@ -1047,9 +1068,13 @@ function startParentQRPolling() {
 
     modalState.pollingInterval = setInterval(async () => {
         try {
+            const authToken = getFamilySessionToken();
+            const tgHeaders = { 'Content-Type': 'application/json' };
+            if (authToken) tgHeaders['Authorization'] = 'Bearer ' + authToken;
+
             const res = await fetch('/api?action=telegram', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: tgHeaders,
                 body: JSON.stringify({
                     innerAction: 'getTelegramStatus',
                     childID: modalState.childID
@@ -1803,6 +1828,22 @@ async function submitData(e) {
         loading.classList.remove('show');
 
         if (result.success) {
+            // ✅ تخزين جلسة الأسرة الناتجة عن Auto-login (مطلوبة لربط تليجرام من المودال)
+            if (result.familySession && result.familySession.sessionToken) {
+                try {
+                    localStorage.setItem('family_session', result.familySession.sessionToken);
+                    localStorage.setItem('family_child_id', result.childID);
+                    if (result.familySession.expiresAt) {
+                        localStorage.setItem('family_session_expiry', result.familySession.expiresAt);
+                    }
+                    sessionStorage.setItem('family_session', result.familySession.sessionToken);
+                    sessionStorage.setItem('family_child_id', result.childID);
+                    console.log('✅ [reg] family session stored');
+                } catch (e) {
+                    console.warn('⚠️ [reg] failed to store family session:', e.message);
+                }
+            }
+
             if (result.remainingOffers !== undefined) {
                 const remaining = result.remainingOffers;
                 document.getElementById('remainingCount').textContent = remaining;
