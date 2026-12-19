@@ -82,6 +82,7 @@ let marketerTelegramStatus = {
 let marketerTelegramPollingInterval = null;
 let marketerCountdownInterval = null;
 let marketerLinkExpiry = null;
+let marketerVisibilityHandler = null;
 
 // 🔐 OTP State for unlink flow
 let marketerUnlinkOTPExpiry = null;
@@ -538,12 +539,13 @@ function showMarketerTelegramModal(deepLink, expiresAt) {
         stopMarketerPolling();
         marketerTelegramPollingInterval = setInterval(async () => {
             try {
-                const response = await fetch('/api?action=telegram', {
+                // 🔒 H-80 FIX: use mdFetch (adds Authorization header)
+                // Server requires auth for getMarketerTelegramStatus
+                const response = await mdFetch('/api?action=telegram', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        innerAction: 'getMarketerTelegramStatus',
-                        marketerCode: code
+                        innerAction: 'getMarketerTelegramStatus'
                     })
                 });
                 const data = await response.json();
@@ -570,12 +572,53 @@ function showMarketerTelegramModal(deepLink, expiresAt) {
                 console.warn('⚠️ polling error:', err);
             }
         }, 3000);
+
+        // 🔧 FIX: poll immediately when tab becomes visible again
+        // (user returned from Telegram app on mobile)
+        marketerVisibilityHandler = function() {
+            if (!document.hidden && marketerTelegramPollingInterval) {
+                console.log('👁️ [Polling] Tab visible — polling immediately');
+                // Trigger one immediate poll
+                mdFetch('/api?action=telegram', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        innerAction: 'getMarketerTelegramStatus'
+                    })
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success && data.isLinked) {
+                        // Same success handling as regular poll
+                        stopMarketerPolling();
+                        if (marketerCountdownInterval) clearInterval(marketerCountdownInterval);
+                        linkingStatusText.innerHTML = '<span style="color: var(--secondary-color); font-size: 1.1rem;">✅ تم الربط بنجاح!</span>';
+                        setTimeout(async () => {
+                            closeMarketerTelegramModal();
+                            await loadMarketerTelegramStatus();
+                            if (telegramMsg) {
+                                telegramMsg.className = 'message success';
+                                telegramMsg.textContent = '✅ تم ربط حسابك بتليجرام بنجاح!';
+                                telegramMsg.style.display = 'block';
+                                setTimeout(() => { telegramMsg.style.display = 'none'; }, 5000);
+                            }
+                        }, 1200);
+                    }
+                })
+                .catch(() => {});
+            }
+        };
+        document.addEventListener('visibilitychange', marketerVisibilityHandler);
     }
 
     function stopMarketerPolling() {
         if (marketerTelegramPollingInterval) {
             clearInterval(marketerTelegramPollingInterval);
             marketerTelegramPollingInterval = null;
+        }
+        if (marketerVisibilityHandler) {
+            document.removeEventListener('visibilitychange', marketerVisibilityHandler);
+            marketerVisibilityHandler = null;
         }
     }
 
