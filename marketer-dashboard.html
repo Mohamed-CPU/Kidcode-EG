@@ -721,6 +721,55 @@
     </div>
 </div>
 
+<!-- ============================================================
+     Marketer Unlink OTP Modal
+     ============================================================ -->
+<div id="marketerUnlinkOTPModal" class="modal-overlay" style="display: none;">
+    <div class="modal-container" style="max-width: 440px; text-align: center; position: relative;">
+        <button type="button" class="modal-close-x" id="closeMarketerUnlinkOTPBtn" aria-label="إغلاق">✕</button>
+
+        <div style="width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 50%; background: linear-gradient(135deg, #FEF3C7, #FDE68A); display: flex; align-items: center; justify-content: center; font-size: 1.8rem; color: #D97706;">
+            <i class="fas fa-shield-halved"></i>
+        </div>
+
+        <h3 style="margin: 0 0 8px; color: var(--text-primary); font-weight: 900;">
+            🔐 تأكيد فك الربط
+        </h3>
+
+        <p id="marketerUnlinkOTPSubtitle" style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 20px; line-height: 1.7;">
+            تم إرسال رمز تحقق على تليجرام
+        </p>
+
+        <div style="text-align: right; margin-bottom: 16px;">
+            <label style="display: block; font-size: 0.9rem; font-weight: 800; margin-bottom: 8px; color: var(--text-primary);">
+                رمز التحقق (6 أرقام)
+            </label>
+            <input type="text" id="marketerUnlinkOTPInput"
+                   maxlength="6"
+                   inputmode="numeric"
+                   autocomplete="one-time-code"
+                   placeholder="------"
+                   style="text-align: center; letter-spacing: 10px; font-size: 1.5rem; font-weight: 900; direction: ltr; width: 100%; padding: 12px 16px; border: 2px solid var(--border-color); border-radius: var(--radius-sm); box-sizing: border-box;">
+            <div id="marketerUnlinkOTPError" class="md-field-error"></div>
+        </div>
+
+        <p style="text-align: center; font-size: 0.85rem; color: var(--text-secondary); margin: 12px 0 16px;">
+            ⏱️ ينتهي الرمز خلال <span id="marketerUnlinkOTPCountdown" style="font-weight: 900; color: var(--danger-color);">05:00</span>
+        </p>
+
+        <div id="marketerUnlinkOTPMessage" class="md-message"></div>
+
+        <div style="display: flex; gap: 12px; margin-top: 12px;">
+            <button type="button" class="btn btn-outline" id="cancelMarketerUnlinkOTPBtn" style="flex: 1;">
+                إلغاء
+            </button>
+            <button type="button" class="btn btn-danger" id="confirmMarketerUnlinkOTPBtn" style="flex: 2;" disabled>
+                <i class="fas fa-unlink"></i> تأكيد فك الربط
+            </button>
+        </div>
+    </div>
+</div>
+
 <!-- QR Modal -->
 <div id="refQrModal" class="modal-overlay" style="display: none;">
     <div class="modal-container" style="max-width: 420px; width: 95%; text-align: center; position: relative;">
@@ -766,7 +815,7 @@
                 <i class="fas fa-spinner fa-spin"></i> في انتظار الربط...
             </p>
             <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 8px;">
-                ⏱️ الرابط صالح لمدة <span id="marketerLinkCountdown" style="font-weight: 900; color: var(--danger-color);">10:00</span>
+                ⏱️ الرابط صالح لمدة <span id="marketerLinkCountdown" style="font-weight: 900; color: var(--danger-color);">05:00</span>
             </p>
         </div>
         <div id="marketerTelegramLinkError" class="message error" style="margin-top: 12px; display: none;"></div>

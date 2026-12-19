@@ -250,12 +250,6 @@
             const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' +
                 encodeURIComponent(result.deepLink);
 
-            // 🔍 Debug logging
-            console.log('🔍 [QR DEBUG] generateLinkToken result:', result);
-            console.log('🔍 [QR DEBUG] deepLink:', JSON.stringify(result.deepLink));
-            console.log('🔍 [QR DEBUG] deepLink length:', (result.deepLink || '').length);
-            console.log('🔍 [QR DEBUG] qrUrl:', qrUrl);
-
             // 🔧 FIX: نضبط display/visibility BEFORE src عشان onload يشتغل
             //    - Some browsers don't fire onload for display: none images
             //    - visibility: hidden allows loading but keeps image invisible until onload
@@ -267,7 +261,6 @@
                 els.qrCodeImage.style.visibility = 'visible';
             };
             els.qrCodeImage.onerror = function() {
-                console.warn('❌ [QR DEBUG] Failed to load QR. URL was:', qrUrl);
                 els.qrLoading.innerHTML = '<p style="color: var(--danger-color);">⚠️ فشل تحميل QR</p>';
                 els.qrCodeImage.style.display = 'none';
             };

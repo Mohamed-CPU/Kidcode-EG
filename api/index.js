@@ -501,7 +501,8 @@ async function handleTelegram(req, res) {
       'generateMarketerLinkToken',
       'unlinkMarketerTelegram',
       'setMarketerNotificationMethod',
-      'getMarketerTelegramStatus'
+      'getMarketerTelegramStatus',
+      'requestMarketerUnlinkOTP'
     ];
 
     if (SUPABASE_MARKETER_ACTIONS.includes(innerAction)) {

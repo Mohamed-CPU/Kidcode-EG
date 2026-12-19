@@ -83,6 +83,11 @@ let marketerTelegramPollingInterval = null;
 let marketerCountdownInterval = null;
 let marketerLinkExpiry = null;
 
+// 🔐 OTP State for unlink flow
+let marketerUnlinkOTPExpiry = null;
+let marketerUnlinkOTPCountdownInterval = null;
+let isMarketerUnlinking = false;
+
 document.addEventListener('DOMContentLoaded', function() {
     console.log('📌 marketer-dashboard.js تم تحميله');
 
@@ -317,6 +322,17 @@ document.addEventListener('DOMContentLoaded', function() {
     const linkingStatusText = document.getElementById('marketerLinkingStatusText');
     const countdownEl = document.getElementById('marketerLinkCountdown');
     const linkErrorBox = document.getElementById('marketerTelegramLinkError');
+
+    // 🔐 OTP Modal refs
+    const marketerUnlinkOTPModal = document.getElementById('marketerUnlinkOTPModal');
+    const marketerUnlinkOTPSubtitle = document.getElementById('marketerUnlinkOTPSubtitle');
+    const marketerUnlinkOTPInput = document.getElementById('marketerUnlinkOTPInput');
+    const marketerUnlinkOTPError = document.getElementById('marketerUnlinkOTPError');
+    const marketerUnlinkOTPCountdown = document.getElementById('marketerUnlinkOTPCountdown');
+    const marketerUnlinkOTPMessage = document.getElementById('marketerUnlinkOTPMessage');
+    const closeMarketerUnlinkOTPBtn = document.getElementById('closeMarketerUnlinkOTPBtn');
+    const cancelMarketerUnlinkOTPBtn = document.getElementById('cancelMarketerUnlinkOTPBtn');
+    const confirmMarketerUnlinkOTPBtn = document.getElementById('confirmMarketerUnlinkOTPBtn');
 
     // ✅ تحميل حالة الربط
     async function loadMarketerTelegramStatus() {
@@ -575,18 +591,105 @@ function showMarketerTelegramModal(deepLink, expiresAt) {
         }
     }
 
-    // ✅ فك الربط
-    async function unlinkMarketerTelegram() {
+    // ============================================================
+    //  🔐 Unlink Flow — OTP (replaces unlinkMarketerTelegram)
+    // ============================================================
+
+    function stopMarketerUnlinkOTPCountdown() {
+        if (marketerUnlinkOTPCountdownInterval) {
+            clearInterval(marketerUnlinkOTPCountdownInterval);
+            marketerUnlinkOTPCountdownInterval = null;
+        }
+    }
+
+    function startMarketerUnlinkOTPCountdown(minutes) {
+        stopMarketerUnlinkOTPCountdown();
+
+        function tick() {
+            const remaining = marketerUnlinkOTPExpiry - Date.now();
+
+            if (remaining <= 0) {
+                if (marketerUnlinkOTPCountdown) marketerUnlinkOTPCountdown.textContent = '00:00';
+                stopMarketerUnlinkOTPCountdown();
+                if (marketerUnlinkOTPInput) marketerUnlinkOTPInput.disabled = true;
+                if (confirmMarketerUnlinkOTPBtn) confirmMarketerUnlinkOTPBtn.disabled = true;
+                if (marketerUnlinkOTPMessage) {
+                    marketerUnlinkOTPMessage.className = 'md-message error show';
+                    marketerUnlinkOTPMessage.textContent = '⏰ انتهت صلاحية الرمز. يرجى غلق النافذة وإعادة طلب رمز جديد.';
+                }
+                return;
+            }
+
+            const mins = Math.floor(remaining / 60000);
+            const secs = Math.floor((remaining % 60000) / 1000);
+            if (marketerUnlinkOTPCountdown) {
+                marketerUnlinkOTPCountdown.textContent =
+                    String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+            }
+        }
+
+        tick();
+        marketerUnlinkOTPCountdownInterval = setInterval(tick, 1000);
+    }
+
+    function openMarketerUnlinkOTPModal(expiresAt, expiryMinutes) {
+        marketerUnlinkOTPExpiry = new Date(expiresAt).getTime();
+
+        if (marketerUnlinkOTPInput) {
+            marketerUnlinkOTPInput.value = '';
+            marketerUnlinkOTPInput.disabled = false;
+        }
+        if (marketerUnlinkOTPError) {
+            marketerUnlinkOTPError.classList.remove('show');
+            marketerUnlinkOTPError.textContent = '';
+        }
+        if (marketerUnlinkOTPMessage) {
+            marketerUnlinkOTPMessage.className = 'md-message';
+            marketerUnlinkOTPMessage.textContent = '';
+        }
+        if (confirmMarketerUnlinkOTPBtn) confirmMarketerUnlinkOTPBtn.disabled = true;
+
+        marketerUnlinkOTPModal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+
+        setTimeout(function() {
+            if (marketerUnlinkOTPInput) marketerUnlinkOTPInput.focus();
+        }, 200);
+
+        startMarketerUnlinkOTPCountdown(expiryMinutes || 5);
+    }
+
+    function closeMarketerUnlinkOTPModal() {
+        if (marketerUnlinkOTPModal) marketerUnlinkOTPModal.style.display = 'none';
+        document.body.style.overflow = '';
+        stopMarketerUnlinkOTPCountdown();
+        marketerUnlinkOTPExpiry = null;
+        isMarketerUnlinking = false;
+    }
+
+    function handleMarketerOTPInput() {
+        if (!marketerUnlinkOTPInput) return;
+
+        marketerUnlinkOTPInput.value = marketerUnlinkOTPInput.value.replace(/\D/g, '').slice(0, 6);
+
+        if (confirmMarketerUnlinkOTPBtn) {
+            confirmMarketerUnlinkOTPBtn.disabled = marketerUnlinkOTPInput.value.length !== 6;
+        }
+
+        if (marketerUnlinkOTPError) marketerUnlinkOTPError.classList.remove('show');
+    }
+
+    // ✅ Step 1: user clicks "فك الربط" → request OTP → open modal
+    async function initMarketerUnlink() {
         const confirmed = confirm(
             '⚠️ هل أنت متأكد من فك الربط؟\n\n' +
-            'لن تتمكن من استقبال الإشعارات عبر تليجرام حتى تعيد الربط.\n' +
-            'ستستمر في استقبال الإشعارات عبر البريد الإلكتروني.'
+            'سيتم إرسال رمز تحقق على تليجرام لتأكيد العملية.'
         );
         if (!confirmed) return;
 
         if (unlinkBtn) {
             unlinkBtn.disabled = true;
-            unlinkBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري فك الربط...';
+            unlinkBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الإرسال...';
         }
 
         try {
@@ -594,30 +697,98 @@ function showMarketerTelegramModal(deepLink, expiresAt) {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    innerAction: 'unlinkMarketerTelegram'
+                    innerAction: 'requestMarketerUnlinkOTP'
                 })
             });
 
             const data = await response.json();
 
             if (data.success) {
-                if (telegramMsg) {
-                    telegramMsg.className = 'message success';
-                    telegramMsg.textContent = '✅ ' + (data.message || 'تم فك الربط');
-                    telegramMsg.style.display = 'block';
+                // ✅ إظهار القناة التي أُرسل عليها الرمز
+                if (marketerUnlinkOTPSubtitle) {
+                    marketerUnlinkOTPSubtitle.textContent =
+                        data.channel === 'telegram'
+                            ? 'تم إرسال رمز تحقق على تليجرام'
+                            : 'تم إرسال رمز تحقق على بريدك الإلكتروني';
                 }
-                await loadMarketerTelegramStatus();
-                setTimeout(() => { if (telegramMsg) telegramMsg.style.display = 'none'; }, 5000);
+                openMarketerUnlinkOTPModal(data.expiresAt, data.expiryMinutes || 5);
             } else {
-                alert('❌ ' + (data.error || 'فشل فك الربط'));
+                alert('❌ ' + (data.error || 'فشل إرسال الرمز'));
             }
         } catch (err) {
-            console.error('❌ unlinkMarketerTelegram:', err);
+            console.error('❌ initMarketerUnlink:', err);
             alert('⚠️ خطأ في الاتصال');
         } finally {
             if (unlinkBtn) {
                 unlinkBtn.disabled = false;
                 unlinkBtn.innerHTML = '<i class="fas fa-unlink"></i> فك الربط';
+            }
+        }
+    }
+
+    // ✅ Step 2: user enters OTP → confirm → unlink
+    async function confirmMarketerUnlink() {
+        if (isMarketerUnlinking) return;
+
+        const otp = (marketerUnlinkOTPInput.value || '').trim();
+        if (!/^\d{6}$/.test(otp)) {
+            if (marketerUnlinkOTPError) {
+                marketerUnlinkOTPError.textContent = 'يجب أن يتكون الرمز من 6 أرقام';
+                marketerUnlinkOTPError.classList.add('show');
+            }
+            return;
+        }
+
+        isMarketerUnlinking = true;
+        if (confirmMarketerUnlinkOTPBtn) confirmMarketerUnlinkOTPBtn.disabled = true;
+
+        try {
+            const response = await mdFetch('/api?action=telegram', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    innerAction: 'unlinkMarketerTelegram',
+                    otp: otp
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                closeMarketerUnlinkOTPModal();
+                if (telegramMsg) {
+                    telegramMsg.className = 'message success';
+                    telegramMsg.textContent = '✅ ' + (data.message || 'تم فك الربط بنجاح');
+                    telegramMsg.style.display = 'block';
+                }
+                await loadMarketerTelegramStatus();
+                setTimeout(() => { if (telegramMsg) telegramMsg.style.display = 'none'; }, 5000);
+            } else {
+                if (marketerUnlinkOTPError) {
+                    marketerUnlinkOTPError.textContent = data.error || 'فشل التحقق';
+                    marketerUnlinkOTPError.classList.add('show');
+                }
+                if (marketerUnlinkOTPInput) {
+                    marketerUnlinkOTPInput.value = '';
+                    marketerUnlinkOTPInput.focus();
+                }
+
+                // If expired or too many attempts → lock input
+                if (data.reason === 'too_many_attempts' || data.reason === 'expired' || data.reason === 'no_otp') {
+                    if (marketerUnlinkOTPInput) marketerUnlinkOTPInput.disabled = true;
+                    if (marketerUnlinkOTPMessage) {
+                        marketerUnlinkOTPMessage.className = 'md-message error show';
+                        marketerUnlinkOTPMessage.textContent = data.error;
+                    }
+                }
+            }
+        } catch (err) {
+            console.error('❌ confirmMarketerUnlink:', err);
+            alert('⚠️ خطأ في الاتصال');
+        } finally {
+            isMarketerUnlinking = false;
+            if (confirmMarketerUnlinkOTPBtn && marketerUnlinkOTPInput && !marketerUnlinkOTPInput.disabled) {
+                confirmMarketerUnlinkOTPBtn.disabled = marketerUnlinkOTPInput.value.length !== 6;
             }
         }
     }
@@ -696,9 +867,27 @@ function showMarketerTelegramModal(deepLink, expiresAt) {
     //  Event Listeners — Telegram
     // ============================================================
     if (startLinkBtn) startLinkBtn.addEventListener('click', startMarketerTelegramLink);
-    if (unlinkBtn) unlinkBtn.addEventListener('click', unlinkMarketerTelegram);
+    if (unlinkBtn) unlinkBtn.addEventListener('click', initMarketerUnlink);
     if (emailOnlyBtn) emailOnlyBtn.addEventListener('click', switchToEmailOnly);
     if (closeLinkModalBtn) closeLinkModalBtn.addEventListener('click', closeMarketerTelegramModal);
+
+    // 🔐 OTP Modal events
+    if (closeMarketerUnlinkOTPBtn) closeMarketerUnlinkOTPBtn.addEventListener('click', closeMarketerUnlinkOTPModal);
+    if (cancelMarketerUnlinkOTPBtn) cancelMarketerUnlinkOTPBtn.addEventListener('click', closeMarketerUnlinkOTPModal);
+    if (marketerUnlinkOTPModal) {
+        marketerUnlinkOTPModal.addEventListener('click', function(e) {
+            if (e.target === marketerUnlinkOTPModal) closeMarketerUnlinkOTPModal();
+        });
+    }
+    if (marketerUnlinkOTPInput) marketerUnlinkOTPInput.addEventListener('input', handleMarketerOTPInput);
+    if (confirmMarketerUnlinkOTPBtn) confirmMarketerUnlinkOTPBtn.addEventListener('click', confirmMarketerUnlink);
+
+    // Escape key closes OTP modal
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && marketerUnlinkOTPModal && marketerUnlinkOTPModal.style.display === 'flex') {
+            closeMarketerUnlinkOTPModal();
+        }
+    });
 
     if (linkModal) {
         linkModal.addEventListener('click', function(e) {
