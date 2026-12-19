@@ -1387,6 +1387,26 @@ async function analyzeFaceImage(base64) {
             body: JSON.stringify({ image: base64 })
         });
 
+        // 🔒 C-8: Handle rate limit (429)
+        if (response.status === 429) {
+            statusEl.textContent = '⏱️ تم تجاوز الحد المسموح. يرجى المحاولة بعد قليل.';
+            statusEl.className = 'face-status error';
+            document.getElementById('uploadFaceBtn').style.display = 'inline-flex';
+            document.getElementById('cameraFaceBtn').style.display = 'inline-flex';
+            document.getElementById('faceImageInput').value = '';
+            return;
+        }
+
+        // 🔒 C-8: Handle size limit (413)
+        if (response.status === 413) {
+            statusEl.textContent = '📦 الصورة كبيرة جداً. يرجى اختيار صورة أصغر.';
+            statusEl.className = 'face-status error';
+            document.getElementById('uploadFaceBtn').style.display = 'inline-flex';
+            document.getElementById('cameraFaceBtn').style.display = 'inline-flex';
+            document.getElementById('faceImageInput').value = '';
+            return;
+        }
+
         const result = await response.json();
 
         if (!response.ok || !result.success) {
