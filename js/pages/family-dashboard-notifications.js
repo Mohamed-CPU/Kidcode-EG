@@ -220,7 +220,7 @@
         // Reset modal
         hideMessage(els.qrError);
         els.qrCodeImage.style.display = 'none';
-        els.qrCodeImage.src = '';
+        els.qrCodeImage.removeAttribute('src');
         els.qrLoading.style.display = 'block';
         els.openTelegramBtn.style.display = 'none';
         els.qrLinkingStatus.innerHTML = '<i class="fas fa-spinner fa-spin"></i> في انتظار الربط...';
@@ -248,11 +248,18 @@
             const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' +
                 encodeURIComponent(result.deepLink);
 
+            // 🔍 Debug logging — يساعد في تشخيص المشكلة
+            console.log('🔍 [QR DEBUG] generateLinkToken result:', result);
+            console.log('🔍 [QR DEBUG] deepLink:', JSON.stringify(result.deepLink));
+            console.log('🔍 [QR DEBUG] deepLink length:', (result.deepLink || '').length);
+            console.log('🔍 [QR DEBUG] qrUrl:', qrUrl);
+
             els.qrCodeImage.onload = function() {
                 els.qrLoading.style.display = 'none';
                 els.qrCodeImage.style.display = 'block';
             };
             els.qrCodeImage.onerror = function() {
+                console.warn('❌ [QR DEBUG] Failed to load QR. URL was:', qrUrl);
                 els.qrLoading.innerHTML = '<p style="color: var(--danger-color);">⚠️ فشل تحميل QR</p>';
             };
             els.qrCodeImage.src = qrUrl;
