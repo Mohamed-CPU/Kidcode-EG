@@ -43,16 +43,18 @@
     { "source": "/index.html", "destination": "/", "statusCode": 301 },
     { "source": "/index", "destination": "/", "statusCode": 301 },
     { "source": "/home", "destination": "/", "statusCode": 301 },
-    { "source": "/home.html", "destination": "/", "statusCode": 301 }
+    { "source": "/home.html", "destination": "/", "statusCode": 301 },
+    { "source": "/dashboard", "destination": "/family-dashboard", "statusCode": 301 },
+    { "source": "/dashboard.html", "destination": "/family-dashboard", "statusCode": 301 },
+    { "source": "/family-dashboard.html", "destination": "/family-dashboard", "statusCode": 301 }
   ],
   "rewrites": [
     { "source": "/", "destination": "/index.html" },
-    { "source": "/s/:secret", "destination": "/redirect.html?s=:secret" },
+    { "source": "/s/:secret", "destination": "/redirect.html?id=:secret", "statusCode": 302 },
     { "source": "/about", "destination": "/about.html" },
     { "source": "/contact", "destination": "/contact.html" },
     { "source": "/reg", "destination": "/reg.html" },
     { "source": "/demo-register", "destination": "/demoRegister.html" },
-    { "source": "/dashboard", "destination": "/dashboard.html" },
     { "source": "/child-view", "destination": "/childView.html" },
     { "source": "/redirect", "destination": "/redirect.html" },
     { "source": "/confirm-found", "destination": "/confirm-found.html" },

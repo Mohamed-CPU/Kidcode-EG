@@ -409,7 +409,7 @@
 
         <!-- الأزرار النهائية -->
         <div class="modal-final-actions">
-            <a href="/dashboard" class="btn-modal-login">
+            <a href="/family-dashboard" class="btn-modal-login">
                 <i class="fas fa-tachometer-alt"></i> تسجيل الدخول للوحة التحكم
             </a>
         </div>
@@ -436,13 +436,6 @@
             .then(html => { footerPlaceholder.innerHTML = html; })
             .catch(err => console.warn('⚠️ فشل تحميل الفوتر:', err));
     })();
-</script>
-
-<script src="https://cdn.jsdelivr.net/npm/eruda"></script>
-<script>
-  if (location.search.includes('debug=1')) {
-    eruda.init();
-  }
 </script>
 
 <script>
