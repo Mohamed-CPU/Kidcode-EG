@@ -802,8 +802,8 @@ async function handleFamily(req, res) {
         });
         return res.status(500).json({
           success: false,
-          error: 'supabase_error',
-          message: supabaseError.message || 'خطأ في قاعدة البيانات'
+          error: 'database_error',
+          message: 'حدث خطأ في النظام. يرجى المحاولة لاحقاً.'
         });
       }
     }
@@ -834,7 +834,8 @@ async function handleHealth(req, res) {
       if (error) throw error;
       checks.children = { status: '✅', count: count, sample: data.map(r => r.child_id) };
     } catch (e) {
-      checks.children = { status: '❌', error: e.message };
+      console.error('[handleHealth] children check:', e.message);
+      checks.children = { status: '❌', error: 'db_error' };
     }
 
     try {
@@ -845,7 +846,8 @@ async function handleHealth(req, res) {
       if (error) throw error;
       checks.marketers = { status: '✅', count: count, sample: data.map(r => r.code) };
     } catch (e) {
-      checks.marketers = { status: '❌', error: e.message };
+      console.error('[handleHealth] marketers check:', e.message);
+      checks.marketers = { status: '❌', error: 'db_error' };
     }
 
     try {
@@ -856,7 +858,8 @@ async function handleHealth(req, res) {
       if (error) throw error;
       checks.faceFeatures = { status: '✅', count: count };
     } catch (e) {
-      checks.faceFeatures = { status: '❌', error: e.message };
+      console.error('[handleHealth] faceFeatures check:', e.message);
+      checks.faceFeatures = { status: '❌', error: 'db_error' };
     }
 
     try {
@@ -867,7 +870,8 @@ async function handleHealth(req, res) {
       if (error) throw error;
       checks.familySessions = { status: '✅', count: count };
     } catch (e) {
-      checks.familySessions = { status: '❌', error: e.message };
+      console.error('[handleHealth] familySessions check:', e.message);
+      checks.familySessions = { status: '❌', error: 'db_error' };
     }
 
     try {
@@ -878,7 +882,8 @@ async function handleHealth(req, res) {
       if (error) throw error;
       checks.scanLogs = { status: '✅', count: count };
     } catch (e) {
-      checks.scanLogs = { status: '❌', error: e.message };
+      console.error('[handleHealth] scanLogs check:', e.message);
+      checks.scanLogs = { status: '❌', error: 'db_error' };
     }
 
     const allOk = Object.values(checks).every(c => c.status === '✅');
@@ -890,10 +895,11 @@ async function handleHealth(req, res) {
     });
 
   } catch (error) {
+    console.error('[handleHealth] outer error:', error.message);
     return res.status(500).json({
       success: false,
-      error: error.message,
-      hint: 'تأكد من إضافة Environment Variables على Vercel',
+      error: 'health_check_failed',
+      message: 'تعذر إجراء الفحص. راجع Vercel Logs.'
     });
   }
 }
@@ -972,12 +978,11 @@ async function handleMarketer(req, res) {
           return res.status(200).json(result);
         }
       } catch (supabaseError) {
-        // 🆕 إرجاع الخطأ الفعلي بدل تجاهله
         console.error('[handleMarketer] Supabase read error:', supabaseError);
         return res.status(200).json({
           success: false,
-          error: 'supabase_error',
-          message: supabaseError.message || 'خطأ في قاعدة البيانات'
+          error: 'database_error',
+          message: 'حدث خطأ في النظام. يرجى المحاولة لاحقاً.'
         });
       }
     }
@@ -1015,8 +1020,8 @@ async function handleMarketer(req, res) {
         });
         return res.status(200).json({
           success: false,
-          error: 'supabase_error',
-          message: supabaseError.message || 'خطأ في قاعدة البيانات'
+          error: 'database_error',
+          message: 'حدث خطأ في النظام. يرجى المحاولة لاحقاً.'
         });
       }
     }
@@ -1026,7 +1031,7 @@ async function handleMarketer(req, res) {
 
   } catch (error) {
     console.error('[handleMarketer] Fatal error:', error);
-    return res.status(200).json({ success: false, error: 'internal_error', message: error.message });
+    return res.status(200).json({ success: false, error: 'internal_error', message: 'حدث خطأ غير متوقع. حاول لاحقاً.' });
   }
 }
 
@@ -1619,9 +1624,10 @@ async function handleTestTelegram(req, res) {
       );
       result.checks.sendTest = sendResult;
     } catch (err) {
+      console.error('[handleTestTelegram] sendTest:', err.message);
       result.checks.sendTest = {
         status: '❌',
-        error: err.message
+        error: 'send_failed'
       };
     }
   } else {
@@ -1934,11 +1940,8 @@ async function handleCreatePaymobIntention(req, res) {
 
       return res.status(500).json({
         success: false,
-        error: intention.error || 'intention_failed',
-        message: 'تعذر إنشاء عملية الدفع. يرجى المحاولة مرة أخرى.',
-        detail: intention.detail || null,
-        paymobStatus: intention.status || null,
-        paymobRaw: intention.raw || null
+        error: 'intention_failed',
+        message: 'تعذر إنشاء عملية الدفع. يرجى المحاولة مرة أخرى.'
       });
     }
 
@@ -2191,8 +2194,6 @@ async function handlePaymobDiagnostics(req, res) {
       secretKey: {
         exists: !!secretKeyRaw,
         length: secretKey.length,
-        prefix: secretKey.substring(0, 12),
-        suffix: secretKey.length > 12 ? '...' + secretKey.substring(secretKey.length - 4) : '',
         startsWith_sk_test: secretKey.startsWith('sk_test_'),
         startsWith_egy_sk: secretKey.startsWith('egy_sk_'),
         looksLikeApiKey: secretKey.startsWith('ZXlK'),
@@ -2202,7 +2203,6 @@ async function handlePaymobDiagnostics(req, res) {
       publicKey: {
         exists: !!publicKeyRaw,
         length: publicKey.length,
-        prefix: publicKey.substring(0, 12),
         startsWith_pk_test: publicKey.startsWith('pk_test_'),
         startsWith_egy_pk: publicKey.startsWith('egy_pk_')
       },
@@ -2289,11 +2289,11 @@ async function handlePaymobDiagnostics(req, res) {
 
         const testData = await testResponse.json();
 
+        console.error('[paymobDiagnostics] liveTest response:', JSON.stringify(testData).substring(0, 500));
         liveTest = {
           httpStatus: testResponse.status,
           success: testResponse.ok,
-          response: testData,
-          error: !testResponse.ok ? (testData.detail || testData.message || 'سبب غير معروف') : null
+          error: !testResponse.ok ? 'paymob_rejected' : null
         };
 
         if (!testResponse.ok) {
@@ -2324,10 +2324,11 @@ async function handlePaymobDiagnostics(req, res) {
         : '❌ ' + issuesCountText + ' — يرجى مراجعة القائمة أعلاه'
     });
   } catch (e) {
+    console.error('[handlePaymobDiagnostics] catch:', e.message);
     return res.status(500).json({
       success: false,
-      error: e.message,
-      stack: e.stack
+      error: 'diagnostics_failed',
+      message: 'تعذر إجراء التشخيص. راجع Vercel Logs.'
     });
   }
 }
