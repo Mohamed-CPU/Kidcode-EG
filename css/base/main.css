@@ -492,11 +492,20 @@ input:focus, select:focus, textarea:focus {
 /* 1. الحقول النصية العربية (RTL) */
 input[type="text"],
 input[type="search"],
-input[type="tel"],
 textarea,
 select {
     direction: rtl;
     text-align: right;
+}
+
+/* 2. الحقول الإنجليزية والأرقام وكلمات السر (LTR) */
+input[type="password"],
+input[type="email"],
+input[type="url"],
+input[type="number"],
+input[type="tel"] {
+    direction: ltr;
+    text-align: left;
 }
 
 /* 2. الحقول الإنجليزية والأرقام وكلمات السر (LTR) */

@@ -23,11 +23,9 @@
     .bg-white.rounded-2xl *:not(#imageModal *):not(#imageModal) {
         font-size: 18px !important;
     }
-    html {
-        font-size: 18px;
-    }
     body {
-        padding: 16px;
+        padding-inline: 16px;
+        padding-bottom: 16px;
     }
     .card {
         padding: 20px 16px;
@@ -40,9 +38,6 @@
 }
 
 @media (max-width: 768px) {
-    html {
-        font-size: 18px;
-    }
     .card {
         padding: 20px;
     }
@@ -123,12 +118,10 @@
 }
 
 @media (max-width: 480px) {
-    html {
-        font-size: 22px;
-    }
     .btn {
-        font-size: 2rem;
-        padding: 24px;
+        font-size: 1rem;
+        padding: 14px 20px;
+        min-height: 48px;
     }
     .bg-white.rounded-2xl,
     .bg-white.rounded-2xl *:not(#imageModal *):not(#imageModal) {

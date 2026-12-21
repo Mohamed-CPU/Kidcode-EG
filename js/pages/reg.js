@@ -1136,7 +1136,7 @@ function handleParentLinked(parentType) {
 // ============================================================
 function linkOtherParentFromModal() {
     const otherParent = modalState.linkedParent === 'father' ? 'mother' : 'father';
-    window.location.href = `/dashboard?open=notifications&type=${otherParent}`;
+    window.location.href = `/family-dashboard?open=notifications&type=${otherParent}`;
 }
 
 // ============================================================
@@ -1970,7 +1970,7 @@ async function submitData(e) {
             let errorMsg = result.error || result.message || 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.';
 
             if (errorMsg.includes('مسجل بالفعل') || errorMsg.includes('تم تسجيل هذا الطفل مسبقاً')) {
-                errorMsg = '⚠️ هذا الطفل مسجل بالفعل في النظام.<br><br>لا يمكن تسجيل نفس الطفل أكثر من مرة. إذا كنت بحاجة إلى تحديث البيانات، يرجى استخدام <a href="/dashboard" target="_blank" style="color:#22559f; font-weight:bold; text-decoration:underline;">لوحة تحكم الأسرة</a> أو التواصل مع الدعم عبر واتساب.';
+                errorMsg = '⚠️ هذا الطفل مسجل بالفعل في النظام.<br><br>لا يمكن تسجيل نفس الطفل أكثر من مرة. إذا كنت بحاجة إلى تحديث البيانات، يرجى استخدام <a href="/family-dashboard" target="_blank" style="color:#22559f; font-weight:bold; text-decoration:underline;">لوحة تحكم الأسرة</a> أو التواصل مع الدعم عبر واتساب.';
             }
 
             resultBox.className = 'result-box error show';
