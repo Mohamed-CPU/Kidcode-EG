@@ -312,7 +312,7 @@
 }
 .neo-notif .notification-option input[type="radio"] {
     position: absolute;
-    opacity: 1;
+    opacity: 0;
     pointer-events: none;
 }
 
