@@ -15,12 +15,15 @@ User-agent: *
 Allow: /
 
 # منع زحف الصفحات الحساسة (بدون كشف مسارات الأدمن أو الـ API)
-Disallow: /family-dashboard.html
-Disallow: /marketer-dashboard.html
-Disallow: /childView.html
-Disallow: /payment-success.html
-Disallow: /unsubscribe.html
-Disallow: /confirm-found.html
-Disallow: /confirm-received.html
+# Prefix match — يغطي الرابطين: /page و /page.html
+Disallow: /family-dashboard
+Disallow: /marketer-dashboard
+Disallow: /dashboard
+Disallow: /child-view
+Disallow: /childView
+Disallow: /payment-success
+Disallow: /unsubscribe
+Disallow: /confirm-found
+Disallow: /confirm-received
 
 Sitemap: https://www.kidcode-eg.com/sitemap.xml

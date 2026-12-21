@@ -198,6 +198,41 @@
             color: #991B1B;
             border-right: 4px solid var(--danger-color);
         }
+        .confirm-card .consent-box {
+            background: #eff6ff;
+            border: 2px solid var(--primary-color);
+            border-radius: var(--radius-sm);
+            padding: 14px 16px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .confirm-card .consent-box input[type="checkbox"] {
+            width: 22px;
+            height: 22px;
+            min-width: 22px;
+            margin-top: 2px;
+            cursor: pointer;
+            accent-color: var(--primary-color);
+            flex-shrink: 0;
+        }
+        .confirm-card .consent-box label {
+            font-size: 0.88rem;
+            color: var(--text-primary);
+            line-height: 1.7;
+            margin: 0;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .confirm-card .consent-box label a {
+            color: var(--primary-color);
+            font-weight: 800;
+            text-decoration: underline;
+        }
+        .confirm-card .consent-box label strong {
+            color: var(--primary-color);
+        }
         @media (max-width: 480px) {
             .confirm-card {
                 padding: 24px 16px;
@@ -274,6 +309,15 @@
                     <div class="hint">📸 يُفضل أن تكون الصورة واضحة وتظهر جميع البيانات.</div>
                 </div>
 
+                <div class="form-group">
+                    <div class="consent-box">
+                        <input type="checkbox" id="idConsentCheck" required>
+                        <label for="idConsentCheck">
+                            <strong>أوافق</strong> على رفع صور بطاقتي الشخصية واستخدامها <strong>فقط للتحقق من هويتي</strong> وتسهيل تواصل الأسرة معي. أقر بأنني قرأت <a href="/privacy-policy" target="_blank" rel="noopener">سياسة الخصوصية</a> وأفهم حقوقي.
+                        </label>
+                    </div>
+                </div>
+
                 <button type="submit" class="btn-submit" id="confirmSubmitBtn">
                     <i class="fas fa-check-circle"></i> تأكيد العثور على الطفل
                 </button>
@@ -334,6 +378,31 @@
                 `;
             });
     })();
+</script>
+
+<script>
+(function() {
+    const form = document.getElementById('confirmFoundForm');
+    if (!form) return;
+
+    form.addEventListener('submit', function(e) {
+        const check = document.getElementById('idConsentCheck');
+        if (!check || !check.checked) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+
+            const msg = document.getElementById('confirmMessage');
+            if (msg) {
+                msg.className = 'message-box error';
+                msg.textContent = '⚠️ يجب الموافقة على معالجة بيانات بطاقتك الشخصية قبل المتابعة.';
+                msg.style.display = 'block';
+                msg.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            check && check.focus();
+            return false;
+        }
+    }, true); // capture phase — يشتغل قبل أي handler تاني
+})();
 </script>
 
 </body>

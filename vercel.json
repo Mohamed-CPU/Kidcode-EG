@@ -15,37 +15,19 @@
       ]
     },
     {
-      "source": "/admin/(.*)",
+      "source": "/admin(/.*)?",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive, nosnippet" }
       ]
     },
     {
-      "source": "/api/(.*)",
+      "source": "/api(/.*)?",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive, nosnippet" }
       ]
     },
     {
-      "source": "/family-dashboard.html",
-      "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive, nosnippet" }
-      ]
-    },
-    {
-      "source": "/marketer-dashboard.html",
-      "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive, nosnippet" }
-      ]
-    },
-    {
-      "source": "/childView.html",
-      "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive, nosnippet" }
-      ]
-    },
-    {
-      "source": "/payment-success.html",
+      "source": "/(family-dashboard|marketer-dashboard|dashboard|childView|child-view|payment-success|confirm-found|confirm-received)(\\.html)?",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive, nosnippet" }
       ]
