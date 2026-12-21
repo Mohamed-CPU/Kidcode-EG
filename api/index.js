@@ -140,6 +140,64 @@ async function safeErrorResponse(res, error, source, context) {
 }
 
 // ================================================================
+//  🆕 C-6: Rate Limit per action
+//  - يحدد الـ scopes لكل action + يستدعي checkRateLimit
+//  - يدعم multi-identifier (IP + childID لـ token)
+// ================================================================
+const ACTION_RATE_LIMITS = {
+  'token':                 ['token_by_ip_hour', 'token_by_ip_minute', 'token_by_child_hour'],
+  'register':              ['register_by_ip_hour'],
+  'contact':               ['contact_by_ip_hour'],
+  'subscribeNewsletter':   ['subscribeNewsletter_by_ip_hour'],
+  'demoRegister':          ['demoRegister_by_ip_hour'],
+  'reportError':           ['reportError_by_ip_hour'],
+  'createPaymobIntention': ['createPaymobIntention_by_ip_hour'],
+  'registerMarketer':      ['marketerRegister_by_ip_hour'],
+  'forgotPassword':        ['marketerForgotPassword_by_ip_hour'],
+};
+
+async function checkActionRateLimit(action, req) {
+  const { checkRateLimit, getClientIP } = await import('../lib/rate-limit.js');
+  const ip = getClientIP(req);
+
+  let scopes = ACTION_RATE_LIMITS[action] || [];
+
+  // family actions — per innerAction
+  if (action === 'family') {
+    const inner = (req.query && req.query.innerAction) || (req.body && req.body.innerAction) || '';
+    if (inner === 'familyForgotPassword' || inner === 'familyResetPassword') {
+      scopes = ['familyForgotPassword_by_ip_hour'];
+    }
+  } else if (action === 'marketer') {
+    const inner = (req.query && req.query.innerAction) || (req.body && req.body.innerAction) || '';
+    if (inner === 'marketerLogin') {
+      scopes = ['marketerLogin_by_ip_hour'];
+    }
+  }
+
+  if (!scopes.length) return null;
+
+  for (const scope of scopes) {
+    let identifier = ip;
+
+    // token_by_child_hour — استخدم childID بدل IP
+    if (scope === 'token_by_child_hour') {
+      const childId = (req.query && req.query.id) || (req.body && req.body.id) || '';
+      identifier = String(childId).trim().toUpperCase();
+      if (!identifier) continue;
+    }
+
+    const result = await checkRateLimit(scope, identifier);
+    if (!result.allowed) {
+      console.warn(`🚫 [rate-limit] Blocked: ${scope} | ${identifier} | ${result.message}`);
+      return result;
+    }
+  }
+
+  return null;
+}
+
+// ================================================================
 //  الـ Handler الرئيسي — يقرأ action ويوجّه
 // ================================================================
 export default async function handler(req, res) {
@@ -154,6 +212,20 @@ export default async function handler(req, res) {
 
   // استخراج action من الـ query أو الـ body
   const action = (req.query && req.query.action) || (req.body && req.body.action);
+
+  // 🆕 C-6: Rate limit check قبل التنفيذ
+  try {
+    const rlResult = await checkActionRateLimit(action, req);
+    if (rlResult && rlResult.allowed === false) {
+      return res.status(429).json({
+        success: false,
+        error: 'rate_limited',
+        message: rlResult.message || 'تم تجاوز الحد المسموح. حاول لاحقاً.'
+      });
+    }
+  } catch (rlErr) {
+    console.error('⚠️ [rate-limit] check failed (fail-open):', rlErr.message);
+  }
 
   switch (action) {
     case 'token':
@@ -1360,6 +1432,13 @@ async function handleCleanup(req, res) {
       case 'all':
       default:
         result = await cleanup.runAllCleanups();
+        // 🆕 C-6: نظّف صفوف RateLimits المنتهية
+        try {
+          const { cleanupRateLimits } = await import('../lib/rate-limit.js');
+          await cleanupRateLimits();
+        } catch (e) {
+          console.warn('⚠️ [cleanup] rate limits cleanup failed:', e.message);
+        }
         break;
     }
 
