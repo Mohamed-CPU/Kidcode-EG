@@ -160,7 +160,7 @@
 .neo-card-body {
     display: grid;
     grid-template-rows: 0fr; /* مغلق */
-    opacity: 1;
+    opacity: 0;
     transition: grid-template-rows 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease;
 }
 
@@ -310,21 +310,11 @@
     text-align: center;
     cursor: pointer;
 }
-.neo-notif .notification-option input[type="radio"] {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-}
-
+.neo-notif .notification-option input[type="radio"] { display: none; }
 .neo-notif .notification-option input[type="radio"]:checked + .notification-option-content {
     background: #eff6ff;
     border-color: var(--primary-color);
     box-shadow: 0 4px 12px rgba(34, 85, 159, 0.1);
-}
-
-.neo-notif .notification-option input[type="radio"]:focus-visible + .notification-option-content {
-    outline: 3px solid var(--primary-color);
-    outline-offset: 2px;
 }
 .neo-notif .notification-option-icon { font-size: 1.8rem; margin-bottom: 8px; display: block; }
 
