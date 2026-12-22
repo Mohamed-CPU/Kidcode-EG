@@ -74,8 +74,16 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         })
-        .then(response => response.json())
-        .then(response => {
+        .then(async function(response) {
+            // 🆕: فحص HTTP status + تحميل JSON بأمان
+            const contentType = response.headers.get('content-type') || '';
+            if (!contentType.includes('application/json')) {
+                // رد HTML (مثلاً 502/504 من Vercel) — ما نقدرش نعمل JSON parse
+                throw new Error('HTTP ' + response.status);
+            }
+            return response.json();
+        })
+        .then(function(response) {
             if (response.success && response.redirectUrl) {
                 statusDiv.innerHTML = '<span style="color:#22c55e;">✅ تم إنشاء الجلسة! جاري التوجيه...</span>';
                 setTimeout(function() {
@@ -83,13 +91,17 @@
                     window.location.replace(response.redirectUrl);
                 }, 500);
             } else {
-                statusDiv.innerHTML = '<span style="color:#e53e3e;">❌ ' + (response.error || 'حدث خطأ غير معروف') + '</span>';
+                // 🆕: أولوية لـ message (الرسالة العربية) — ثم error (كود إنجليزي) — ثم افتراضي
+                const friendlyMsg = response.message || response.error || 'حدث خطأ غير معروف';
+
+                statusDiv.innerHTML = '<span style="color:#e53e3e;">❌ ' + friendlyMsg + '</span>';
                 startBtn.disabled = false;
                 startBtn.innerHTML = '<i class="fas fa-rocket"></i> ابدأ التجربة';
             }
         })
         .catch(function(error) {
-            statusDiv.innerHTML = '<span style="color:#e53e3e;">❌ فشل الاتصال بالخادم: ' + error.message + '</span>';
+            console.error('❌ [demoRegister] catch:', error);
+            statusDiv.innerHTML = '<span style="color:#e53e3e;">❌ تعذر الاتصال بالخادم. يرجى المحاولة مرة أخرى.</span>';
             startBtn.disabled = false;
             startBtn.innerHTML = '<i class="fas fa-rocket"></i> ابدأ التجربة';
         });
