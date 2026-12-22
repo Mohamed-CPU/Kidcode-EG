@@ -417,6 +417,12 @@ async function handleLocation(req, res) {
 
   const body = req.body || {};
 
+  // 🆕 M-326: extract IP + UA from headers (trustworthy, Vercel-populated)
+  //   - x-forwarded-for: real client IP (can't be spoofed)
+  //   - user-agent: browser's UA from request (not body)
+  const ipFromHeaders = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  const uaFromHeaders = String(req.headers['user-agent'] || 'unknown');
+
   try {
     const { recordLocation } = await import('../lib/db/locations.js');
     const result = await recordLocation({
@@ -426,8 +432,9 @@ async function handleLocation(req, res) {
       lng: body.lng,
       source: body.source || 'unknown',
       accuracy: body.accuracy || null,
-      userAgent: body.userAgent || 'unknown',
-      clientIP: body.clientIP || 'UNKNOWN',
+      // ✅ من الـ headers (يمكن الاعتماد عليها)
+      userAgent: uaFromHeaders,
+      clientIP: ipFromHeaders || 'UNKNOWN',
       demoToken: body.demoToken || ''
     });
 

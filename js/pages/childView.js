@@ -828,15 +828,11 @@ function bindVisibilityCheckForToken() {
 
 // ============================================================
 //  دوال الموقع
+// ✅ M-326: IP/UA are extracted server-side from headers (x-forwarded-for, user-agent)
+// This function kept for backward compatibility — returns 'UNKNOWN' (no network call)
 // ============================================================
 function getClientIP() {
-    return fetch('https://api.ipify.org?format=json', { cache: 'no-store' })
-        .then(response => {
-            if (!response.ok) throw new Error('IP fetch failed');
-            return response.json();
-        })
-        .then(data => data.ip || 'UNKNOWN')
-        .catch(() => 'UNKNOWN');
+    return Promise.resolve('UNKNOWN');
 }
 
 function sendLocationToServer(lat, lng, source, clientIP, accuracy) {
