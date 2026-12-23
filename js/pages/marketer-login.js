@@ -76,17 +76,28 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // ============================================================
-    //  2. بانر "انتهت الجلسة" (لو ?reason=session_expired)
+    //  2. بانرات الجلسة/الحساب (reason = session_expired | account_disabled)
     // ============================================================
     const urlParams = new URLSearchParams(window.location.search);
     const messageDivInit = document.getElementById('loginMessage');
-    if (urlParams.get('reason') === 'session_expired' && messageDivInit) {
-        messageDivInit.className = 'message-box';
-        messageDivInit.style.cssText =
-            'display:block; padding:14px 20px; border-radius:12px; ' +
-            'text-align:center; font-weight:600; background:#FEF3C7; ' +
-            'color:#92400E; border-right:4px solid #F59E0B; margin-bottom:16px;';
-        messageDivInit.textContent = '⏰ انتهت مدة الجلسة. يرجى تسجيل الدخول مرة أخرى.';
+    const reasonParam = urlParams.get('reason');
+
+    if (messageDivInit && reasonParam) {
+        if (reasonParam === 'session_expired') {
+            messageDivInit.className = 'message-box';
+            messageDivInit.style.cssText =
+                'display:block; padding:14px 20px; border-radius:12px; ' +
+                'text-align:center; font-weight:600; background:#FEF3C7; ' +
+                'color:#92400E; border-right:4px solid #F59E0B; margin-bottom:16px;';
+            messageDivInit.textContent = '⏰ انتهت مدة الجلسة. يرجى تسجيل الدخول مرة أخرى.';
+        } else if (reasonParam === 'account_disabled') {
+            messageDivInit.className = 'message-box';
+            messageDivInit.style.cssText =
+                'display:block; padding:14px 20px; border-radius:12px; ' +
+                'text-align:center; font-weight:600; background:#FEE2E2; ' +
+                'color:#991B1B; border-right:4px solid #DC2626; margin-bottom:16px;';
+            messageDivInit.textContent = '🚫 تم إيقاف حسابك من قِبل الإدارة. للاستفسار، تواصل مع الدعم.';
+        }
     }
 
     // ============================================================

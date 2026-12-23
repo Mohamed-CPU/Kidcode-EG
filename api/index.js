@@ -554,7 +554,12 @@ async function handleTelegram(req, res) {
         const sess = await verifyFamilySession({ session: sessionToken });
 
         if (!sess || !sess.valid) {
-          return res.status(401).json({ success: false, error: 'الجلسة غير صالحة', code: 'invalid_session' });
+          return res.status(401).json({
+            success: false,
+            error: 'الجلسة غير صالحة',
+            code: 'invalid_session',
+            reason: (sess && sess.reason) || 'invalid_session'
+          });
         }
 
         body.childID = sess.child_id;
@@ -955,7 +960,12 @@ async function handleMarketer(req, res) {
     const sess = await verifyMarketerSession({ token: sessionToken });
 
     if (!sess || !sess.valid) {
-      return res.status(401).json({ success: false, error: 'الجلسة غير صالحة أو منتهية', code: 'invalid_session' });
+      return res.status(401).json({
+        success: false,
+        error: 'الجلسة غير صالحة أو منتهية',
+        code: 'invalid_session',
+        reason: (sess && sess.reason) || 'invalid_session'
+      });
     }
     
     // السيرفر يفرض كود المسوق من الجلسة، ويتجاهل أي كود أرسله العميل
@@ -1062,7 +1072,12 @@ async function handleMarketerWrite(req, res) {
     const sess = await verifyMarketerSession({ token: sessionToken });
     
     if (!sess || !sess.valid) {
-      return res.status(401).json({ success: false, error: 'الجلسة غير صالحة' });
+      return res.status(401).json({
+        success: false,
+        error: 'الجلسة غير صالحة',
+        code: 'invalid_session',
+        reason: (sess && sess.reason) || 'invalid_session'
+      });
     }
     params.code = sess.marketer_code;
     params.sessionToken = sessionToken;

@@ -6,7 +6,7 @@
 const Utils = window.Utils || {};
 
 // ✅ دالة مساعدة لإرسال الجلسة مع كل طلب
-function mdFetch(url, options = {}) {
+async function mdFetch(url, options = {}) {
     const token = localStorage.getItem('marketer_session_token');
     if (token) {
         options.headers = {
@@ -14,7 +14,39 @@ function mdFetch(url, options = {}) {
             'Authorization': 'Bearer ' + token
         };
     }
-    return fetch(url, options);
+    const response = await fetch(url, options);
+
+    // ✅ H-36: 401 = جلسة منتهية أو حساب موقوف → اطرد المستخدم لصفحة الدخول
+    if (response.status === 401 && !window.__sessionRedirectInProgress) {
+        window.__sessionRedirectInProgress = true;
+
+        // اقرأ السبب من الـ response (clone عشان ما نستهلكش الـ body الأصلي)
+        let reason = 'invalid_session';
+        try {
+            const cloned = response.clone();
+            const data = await cloned.json();
+            if (data && data.reason) reason = data.reason;
+        } catch (e) {}
+
+        // امسح كل بيانات جلسة المسوّق
+        try {
+            localStorage.removeItem('marketerCode');
+            localStorage.removeItem('marketerName');
+            localStorage.removeItem('marketer_session_token');
+            localStorage.removeItem('marketer_session_expiry');
+            sessionStorage.removeItem('marketer_session_expiry');
+        } catch (e) {}
+
+        // اختر السبب للـ login page
+        const redirectReason = reason === 'marketer_inactive'
+            ? 'account_disabled'
+            : 'session_expired';
+
+        // اطرد فوراً (replace = ما يحطش صفحة الداشبورد في الـ history)
+        window.location.replace('/marketer-login.html?reason=' + redirectReason);
+    }
+
+    return response;
 }
 
 // ✅ C-14: دالة escapeHtml — لحماية من XSS عند إدخال HTML
