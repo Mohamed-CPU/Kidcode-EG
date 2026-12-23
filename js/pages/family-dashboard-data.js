@@ -172,7 +172,32 @@
             console.log('📩 getChildDataForFamily:', result);
 
         if (!result.success) {
-            // ✅ H-41: prefer message (Arabic) over error (code)
+            // ✅ H-41: لو الحساب محذوف أو موقوف من الإدارة → اطرد فوراً لصفحة الدخول
+            if (result.error === 'account_deleted' || result.error === 'account_suspended') {
+                try {
+                    sessionStorage.clear();
+                    localStorage.clear();
+                } catch (e) {}
+
+                const reason = result.error === 'account_deleted'
+                    ? 'account_deleted'
+                    : 'account_suspended';
+
+                window.location.replace('/family-login.html?reason=' + reason);
+                return;
+            }
+
+            // ✅ لو الجلسة غير صالحة/منتهية → اطرد لصفحة الدخول مع session_expired
+            if (result.error === 'invalid_session' || result.code === 'invalid_session') {
+                try {
+                    sessionStorage.clear();
+                    localStorage.clear();
+                } catch (e) {}
+                window.location.replace('/family-login.html?reason=session_expired');
+                return;
+            }
+
+            // باقي الأخطاء العادية → اعرض الرسالة عادي
             const errText = result.message || result.error || 'فشل تحميل البيانات';
             showMessage(els.saveDataMessage, 'error', 'error', errText);
             hideInitialLoaderIfExists();

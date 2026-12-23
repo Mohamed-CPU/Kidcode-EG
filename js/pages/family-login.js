@@ -510,8 +510,44 @@
     //  Init
     // ============================================================
     function init() {
-        // ✅ Auth Guard — لو فيه session شغالة → redirect فوراً
-        if (hasActiveSession()) {
+        // ✅ H-41: استقبل ?reason= من الداشبورد (بعد طرد المستخدم)
+        const urlParams = new URLSearchParams(window.location.search);
+        const reason = urlParams.get('reason');
+
+        if (reason) {
+            // امسح أي بقايا جلسة (احتياطي)
+            try {
+                sessionStorage.removeItem(SESSION_KEY);
+                sessionStorage.removeItem(SESSION_CHILD_KEY);
+                sessionStorage.removeItem(SESSION_EXPIRY_KEY);
+                localStorage.removeItem(SESSION_KEY);
+                localStorage.removeItem(SESSION_CHILD_KEY);
+                localStorage.removeItem(SESSION_EXPIRY_KEY);
+            } catch (e) {}
+
+            // اعرض رسالة مناسبة حسب السبب
+            if (reason === 'account_deleted') {
+                showMessage('error', 'الحساب محذوف',
+                    'هذا الحساب تم حذفه. للاستفسار تواصل مع الدعم: <a href="mailto:support@kidcode-eg.com">support@kidcode-eg.com</a>');
+            } else if (reason === 'account_suspended') {
+                showMessage('error', 'الحساب موقوف',
+                    'هذا الحساب موقوف من قِبل الإدارة. يرجى التواصل مع الدعم: <a href="mailto:support@kidcode-eg.com">support@kidcode-eg.com</a>');
+            } else if (reason === 'session_expired') {
+                showMessage('warning', 'انتهت الجلسة',
+                    'انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى.');
+            }
+
+            // امسح reason من URL (ما يظهرش تاني لو المستخدم عمل Refresh)
+            try {
+                urlParams.delete('reason');
+                const newUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
+                window.history.replaceState({}, '', newUrl);
+            } catch (e) {}
+        }
+
+        // ✅ Auth Guard — لو فيه session شغالة → redirect للوحة
+        // (نستثني لو reason موجود — لأننا لسه طاردين المستخدم)
+        if (!reason && hasActiveSession()) {
             console.log('✅ [family-login] Session موجود — redirect للوحة');
             window.location.replace(REDIRECT_URL);
             return;
