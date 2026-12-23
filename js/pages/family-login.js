@@ -281,7 +281,7 @@
 
             // 4️⃣ Rate Limiting - مقفول
             if (result.locked) {
-                showMessage('warning', 'تم تعطيل الحساب مؤقتًا',
+                showMessage('warning', 'تم تعطيل الحساب مؤقتًا.',
                     result.error || 'حاول مرة أخرى بعد قليل، أو تواصل مع الدعم: <a href="mailto:support@kidcode-eg.com">support@kidcode-eg.com</a>');
                 return;
             }
@@ -337,7 +337,7 @@
 
             // فشل
             if (result.locked) {
-                showMessage('warning', 'تم تعطيل الحساب مؤقتًا',
+                showMessage('warning', 'تم تعطيل الحساب مؤقتًا.',
                     result.error || 'حاول بعد قليل، أو تواصل مع الدعم.');
                 return;
             }
