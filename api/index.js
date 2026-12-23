@@ -223,7 +223,7 @@ export default async function handler(req, res) {
       return res.status(429).json({
         success: false,
         error: 'rate_limited',
-        message: rlResult.message || 'تم تجاوز الحد المسموح. حاول لاحقاً.'
+        message: rlResult.message || 'تم تجاوز الحد المسموح. حاول لاحقًا.'
       });
     }
   } catch (rlErr) {
@@ -1058,7 +1058,7 @@ async function handleMarketer(req, res) {
 
   } catch (error) {
     console.error('[handleMarketer] Fatal error:', error);
-    return res.status(200).json({ success: false, error: 'internal_error', message: 'حدث خطأ غير متوقع. حاول لاحقاً.' });
+    return res.status(200).json({ success: false, error: 'internal_error', message: 'حدث خطأ غير متوقع. حاول لاحقًا.' });
   }
 }
 
