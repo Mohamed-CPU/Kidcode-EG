@@ -167,6 +167,9 @@ async function checkActionRateLimit(action, req) {
     const inner = (req.query && req.query.innerAction) || (req.body && req.body.innerAction) || '';
     if (inner === 'familyForgotPassword' || inner === 'familyResetPassword') {
       scopes = ['familyForgotPassword_by_ip_hour'];
+    } else if (inner === 'completeFamilyMigration') {
+      // ✅ H-43: rate limit per IP for migration
+      scopes = ['familyMigration_by_ip_hour'];
     }
   } else if (action === 'marketer') {
     const inner = (req.query && req.query.innerAction) || (req.body && req.body.innerAction) || '';
