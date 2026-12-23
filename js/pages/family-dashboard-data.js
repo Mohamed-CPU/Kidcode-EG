@@ -171,12 +171,13 @@
 
             console.log('📩 getChildDataForFamily:', result);
 
-            if (!result.success) {
-                showMessage(els.saveDataMessage, 'error', 'error',
-                    result.error || 'فشل تحميل البيانات');
-                hideInitialLoaderIfExists();
-                return;
-            }
+        if (!result.success) {
+            // ✅ H-41: prefer message (Arabic) over error (code)
+            const errText = result.message || result.error || 'فشل تحميل البيانات';
+            showMessage(els.saveDataMessage, 'error', 'error', errText);
+            hideInitialLoaderIfExists();
+            return;
+        }
 
             state.childData = result.data;
 
