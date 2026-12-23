@@ -178,7 +178,8 @@ function broadcastSessionTerminated() {
         // 3️⃣ HTTP Status Codes
         if (err.status) {
             if (err.status === 401 || err.status === 403) {
-                return { redirect: true };
+                // ✅ H-42: تمرير reason من الـ response
+                return { redirect: true, reason: err.reason || 'session_expired' };
             }
             if (err.status >= 500) {
                 return {
@@ -204,7 +205,11 @@ function broadcastSessionTerminated() {
         // 4️⃣ Business Error — Session Issue
         const msg = String(err.message || '').toLowerCase();
         if (msg.indexOf('صلاحية') !== -1 || msg.indexOf('جلسة') !== -1) {
-            return { redirect: true };
+            return { redirect: true, reason: 'session_expired' };
+        }
+        // ✅ H-41 defense: even if H-42 wasn't applied, redirect on account_deleted/suspended
+        if (msg === 'account_deleted' || msg === 'account_suspended') {
+            return { redirect: true, reason: msg };
         }
 
         // 5️⃣ Business Error — عام
@@ -227,10 +232,12 @@ function broadcastSessionTerminated() {
 
         const info = classifyError(err);
 
-        // 🔒 Session expired → redirect
+        // 🔒 Session expired → redirect — ✅ H-42: مع reason
         if (info.redirect) {
             clearSession();
-            window.location.replace('/family-login');
+            const reason = info.reason || 'session_expired';
+            console.warn(`🚫 [Initial] redirect → ${reason}`);
+            window.location.replace('/family-login?reason=' + reason);
             return;
         }
 
@@ -290,10 +297,16 @@ function broadcastSessionTerminated() {
                 response = await fetch(url + '&' + params.toString(), options);
             }
 
-            // ❌ HTTP Error
+            // ❌ HTTP Error — ✅ H-42: استخراج reason من الـ body لو موجود
             if (!response.ok) {
                 const error = new Error('HTTP ' + response.status);
                 error.status = response.status;
+                try {
+                    const errorBody = await response.json();
+                    if (errorBody && errorBody.reason) error.reason = errorBody.reason;
+                } catch (e) {
+                    // body مش JSON — نتجاهل
+                }
                 throw error;
             }
 
@@ -341,11 +354,13 @@ function broadcastSessionTerminated() {
         // ============================================================
         //  🚨 معالج انتهاء الجلسة — يمسح كل حاجة + redirect
         // ============================================================
-        function handleSessionExpired() {
+        function handleSessionExpired(reason) {
             if (isRedirecting) return;
             isRedirecting = true;
 
-            console.warn('🚫 [Session] انتهت الجلسة — تنظيف + redirect');
+            // ✅ H-42: reason محدد (account_deleted / account_suspended / session_expired)
+            const redirectReason = reason || 'session_expired';
+            console.warn(`🚫 [Session] redirect → ${redirectReason}`);
 
             // ✅ أوقف الـ Timer
             stopSessionExpiryTimer();
@@ -357,7 +372,7 @@ function broadcastSessionTerminated() {
                 sessionStorage.removeItem('family_session_expiry');
                 localStorage.removeItem(SESSION_KEY);
                 localStorage.removeItem(CHILD_ID_KEY);
-                localStorage.removeItem('family_session_expiry');   // ← جديد
+                localStorage.removeItem('family_session_expiry');
             } catch (e) {}
 
             // 2. امسح أي مفاتيح إضافية
@@ -372,8 +387,8 @@ function broadcastSessionTerminated() {
             // 3. امسح Session Storage كامل
             try { sessionStorage.clear(); } catch (e) {}
 
-            // 4. Redirect فوري
-            window.location.replace('/family-login?reason=session_expired');
+            // 4. Redirect فوري مع reason محدد
+            window.location.replace('/family-login?reason=' + redirectReason);
         }
 
         // ============================================================
@@ -403,9 +418,10 @@ function broadcastSessionTerminated() {
                 result = await res.json();
             }
 
-            // ✅ فحص الجلسة
+            // ✅ فحص الجلسة — H-42: تمرير reason
             if (isSessionError(result)) {
-                handleSessionExpired();
+                const reason = result.reason || 'session_expired';
+                handleSessionExpired(reason);
                 throw new Error('session_expired');
             }
 
@@ -805,10 +821,11 @@ function broadcastSessionTerminated() {
                     clearTimeout(timeoutId);
                     if (!data) return;
 
-                    // ✅ في حالة الرد valid-based
+                    // ✅ في حالة الرد valid-based — H-42: تمرير reason
                     if (data.valid === false) {
-                        console.warn('🚫 [Polling] جلسة ميتة → redirect');
-                        handleSessionExpired();
+                        const reason = data.reason || 'session_expired';
+                        console.warn('🚫 [Polling] جلسة ميتة → redirect:', reason);
+                        handleSessionExpired(reason);
                         return;
                     }
 
@@ -816,7 +833,8 @@ function broadcastSessionTerminated() {
                     if (data.success === false) {
                         const err = String(data.error || '').toLowerCase();
                         if (err.indexOf('جلسة') !== -1 || err.indexOf('session') !== -1) {
-                            handleSessionExpired();
+                            const reason = data.reason || 'session_expired';
+                            handleSessionExpired(reason);
                         }
                     }
                 })

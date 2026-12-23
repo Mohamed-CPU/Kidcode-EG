@@ -598,7 +598,12 @@ async function handleTelegram(req, res) {
         const sess = await verifyMarketerSession({ token: sessionToken });
         
         if (!sess || !sess.valid) {
-          return res.status(401).json({ success: false, error: 'الجلسة غير صالحة', code: 'invalid_session' });
+          return res.status(401).json({
+            success: false,
+            error: 'الجلسة غير صالحة',
+            code: 'invalid_session',
+            reason: (sess && sess.reason) || 'invalid_session'
+          });
         }
         
         body.marketerCode = sess.marketer_code;
@@ -730,10 +735,12 @@ async function handleFamily(req, res) {
       const sess = await verifyFamilySession({ session: sessionToken });
 
       if (!sess || !sess.valid) {
+        // ✅ H-42: تمرير reason عشان الفرونت يعرف السبب الفعلي
         return res.status(401).json({
           success: false,
           error: 'الجلسة غير صالحة أو منتهية',
-          code: 'invalid_session'
+          code: 'invalid_session',
+          reason: (sess && sess.reason) || 'invalid_session'
         });
       }
 
