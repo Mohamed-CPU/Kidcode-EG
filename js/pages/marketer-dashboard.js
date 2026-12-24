@@ -2695,3 +2695,48 @@ function showMarketerTelegramModal(deepLink, expiresAt) {
         handleExpired: handleExpired
     };
 })();
+
+// ================================================================
+//  🆕 Password Field Toggle (Eye) — Change Password Tab
+//  (Standalone IIFE — لا يعتمد على ترتيب init)
+// ================================================================
+(function initPasswordToggles() {
+    'use strict';
+
+    function setup() {
+        var toggles = document.querySelectorAll('.md-password-toggle');
+        if (!toggles.length) return;
+
+        toggles.forEach(function(btn) {
+            // منع الزر من سرقة التركيز من الحقل أثناء الكتابة
+            btn.addEventListener('mousedown', function(e) {
+                e.preventDefault();
+            });
+
+            btn.addEventListener('click', function() {
+                var targetId = btn.getAttribute('data-target');
+                var input = document.getElementById(targetId);
+                if (!input) return;
+
+                var isPassword = input.type === 'password';
+                input.type = isPassword ? 'text' : 'password';
+
+                var icon = btn.querySelector('i');
+                if (icon) {
+                    icon.className = isPassword ? 'fas fa-eye-slash' : 'fas fa-eye';
+                }
+
+                btn.setAttribute('aria-label', isPassword ? 'إخفاء كلمة السر' : 'إظهار كلمة السر');
+
+                // ✅ إعادة التركيز للحقل لو كان هو النشط قبل الضغط
+                input.focus();
+            });
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', setup);
+    } else {
+        setup();
+    }
+})();

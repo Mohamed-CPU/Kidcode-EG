@@ -2054,3 +2054,78 @@ body.marketer-dashboard-page.no-header {
     .md-confirm-child-item, .md-history-child-item { flex-direction: column; align-items: flex-start; gap: 8px; }
     .md-confirm-child-commission, .md-history-child-right { align-self: stretch; flex-direction: row; justify-content: space-between; align-items: center; width: 100%; }
 }
+
+/* ============================================================
+   🆕 Password Field with Toggle Eye (Change Password Tab)
+   — زر العين + تثبيت LTR دائماً حتى بعد تغيير type
+   ============================================================ */
+.md-password-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    border: 2px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: #FFFFFF;
+    transition: all 0.2s ease;
+    overflow: hidden;
+}
+
+.md-password-wrapper:focus-within {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 4px rgba(34, 85, 159, 0.08);
+}
+
+.md-password-wrapper input {
+    flex: 1;
+    width: auto;
+    padding: 12px 48px 12px 16px;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    min-height: 48px;
+    direction: ltr;
+    text-align: left;
+}
+
+.md-password-wrapper input:focus {
+    outline: none;
+    border: none;
+    box-shadow: none;
+}
+
+.md-password-toggle {
+    position: absolute;
+    right: 8px;
+    left: auto;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    padding: 10px;
+    cursor: pointer;
+    color: var(--text-secondary);
+    font-size: 1rem;
+    transition: all 0.2s ease;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    z-index: 5;
+    font-family: inherit;
+}
+
+.md-password-toggle:hover {
+    background: var(--bg-body);
+    color: var(--primary-color);
+}
+
+.md-password-toggle:active {
+    transform: translateY(-50%) scale(0.92);
+}
+
+.md-password-toggle:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}

@@ -504,20 +504,35 @@
 
                         <div class="md-form-group">
                             <label class="required">كلمة السر الحالية</label>
-                            <input type="password" id="mdCurrentPassword" autocomplete="current-password">
+                            <div class="md-password-wrapper">
+                                <input type="password" id="mdCurrentPassword" autocomplete="current-password" dir="ltr">
+                                <button type="button" class="md-password-toggle" data-target="mdCurrentPassword" aria-label="إظهار كلمة السر">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
                             <div class="md-field-error" id="mdCurrentPasswordError"></div>
                         </div>
 
                         <div class="md-form-group">
                             <label class="required">كلمة السر الجديدة</label>
-                            <input type="password" id="mdNewPassword" autocomplete="new-password">
+                            <div class="md-password-wrapper">
+                                <input type="password" id="mdNewPassword" autocomplete="new-password" dir="ltr">
+                                <button type="button" class="md-password-toggle" data-target="mdNewPassword" aria-label="إظهار كلمة السر">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
                             <div class="md-field-hint">8 أحرف على الأقل — حرف + رقم + رمز خاص (مثال: @ # $ % !)</div>
                             <div class="md-field-error" id="mdNewPasswordError"></div>
                         </div>
 
                         <div class="md-form-group">
                             <label class="required">تأكيد كلمة السر الجديدة</label>
-                            <input type="password" id="mdConfirmPassword" autocomplete="new-password">
+                            <div class="md-password-wrapper">
+                                <input type="password" id="mdConfirmPassword" autocomplete="new-password" dir="ltr">
+                                <button type="button" class="md-password-toggle" data-target="mdConfirmPassword" aria-label="إظهار كلمة السر">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
                             <div class="md-field-error" id="mdConfirmPasswordError"></div>
                         </div>
 
