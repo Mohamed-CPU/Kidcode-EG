@@ -118,8 +118,17 @@
 
         // ===== عرض رسالة خطأ =====
         function showErrorCard(icon, title, message, supportText, supportUrl) {
+            // H-1: supportText === null → hide support button (e.g., desktop_not_allowed)
+            const showSupport = supportText !== null;
             const finalUrl = supportUrl || ('https://wa.me/201004135973?text=' + encodeURIComponent('السلام عليكم، أرغب في مساعدة بخصوص الطفل ' + childId));
             const isMailto = finalUrl.startsWith('mailto:');
+
+            const supportBtnHtml = showSupport
+                ? `<a href="${finalUrl}" ${isMailto ? '' : 'target="_blank"'} class="btn-support">
+                    <i class="fas ${isMailto ? 'fa-envelope' : 'fab fa-whatsapp'}"></i> ${supportText || 'تواصل مع الدعم'}
+                   </a>
+                   <br>`
+                : '';
 
             redirectCard.innerHTML = `
                 <div class="icon-big error">
@@ -130,10 +139,7 @@
                     <span class="error-icon">📌</span>
                     <p>${message}</p>
                 </div>
-                <a href="${finalUrl}" ${isMailto ? '' : 'target="_blank"'} class="btn-support">
-                    <i class="fas ${isMailto ? 'fa-envelope' : 'fab fa-whatsapp'}"></i> ${supportText || 'تواصل مع الدعم'}
-                </a>
-                <br>
+                ${supportBtnHtml}
                 <a href="/" class="back-link">
                     <i class="fas fa-arrow-right"></i> العودة للرئيسية
                 </a>
@@ -302,14 +308,14 @@
                     if (token) {
                         goToChildView(token);
                     } else {
+                        // H-2: handleTokenError → showErrorCard → replaces redirectCard.innerHTML
+                        // (viewBtn/agreeCheckbox/warningMsg are now detached — no reset needed)
                         handleTokenError(data);
-                        isLoading = false;
-                        viewBtn.disabled = false;
-                        viewBtn.innerHTML = '<i class="fas fa-eye"></i> عرض بيانات الطفل';
                     }
                 })
                 .catch(function(err) {
                     console.error('❌ خطأ في جلب التوكن:', err);
+                    // H-2: card replaced by showErrorCard — viewBtn detached, no reset needed
                     showErrorCard(
                         'fa-exclamation-triangle',
                         '❌ خطأ في الاتصال',

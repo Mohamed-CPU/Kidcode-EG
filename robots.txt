@@ -11,19 +11,38 @@
 
 User-agent: *
 
-# السماح بالزحف لكل الموقع (الصفحات العامة)
 Allow: /
 
-# منع زحف الصفحات الحساسة (بدون كشف مسارات الأدمن أو الـ API)
 # Prefix match — يغطي الرابطين: /page و /page.html
+
+# === Dashboards (تتطلب مصادقة) ===
 Disallow: /family-dashboard
 Disallow: /marketer-dashboard
 Disallow: /dashboard
+
+# === Child view (temp token فقط) ===
 Disallow: /child-view
 Disallow: /childView
+
+# === Payment & confirmation & unsubscribe (token-based) ===
 Disallow: /payment-success
-Disallow: /unsubscribe
 Disallow: /confirm-found
 Disallow: /confirm-received
+Disallow: /unsubscribe
+
+# === Auth pages ===
+Disallow: /family-login
+Disallow: /family-forgot-password
+Disallow: /family-reset-password
+Disallow: /marketer-login
+Disallow: /marketer-register
+Disallow: /marketer-forgot-password
+Disallow: /marketer-reset-password
+
+# === QR redirect handlers (sensitive id/token in URL) ===
+Disallow: /redirect
+Disallow: /s/
+
+# === Admin & API — غير مذكورة عمداً (X-Robots-Tag header في vercel.json) ===
 
 Sitemap: https://www.kidcode-eg.com/sitemap.xml

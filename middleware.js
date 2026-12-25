@@ -34,6 +34,186 @@ const PUBLIC_ADMIN_ACTIONS = [
 ];
 
 // ================================================================
+//  H-11: OG Tags Injection (server-side)
+//  scrapers (Facebook/Twitter/WhatsApp) لا تنفّذ JS ولا تنتظر fetch
+//  header.html يُحمَّل عبر fetch() بعد DOMContentLoaded → JS OG = dead
+//  الحل: server-side injection عبر middleware
+// ================================================================
+
+const OG_MAP = {
+  '/': {
+    title: 'KidCode-EG - أمان طفلك في صفحة واحدة',
+    description: 'نظام QR Code آمن لحماية الأطفال وإعادتهم لأسرهم بسرعة. سجل طفلك الآن واحصل على رمز QR خاص به.',
+    type: 'website'
+  },
+  '/about': {
+    title: 'عن KidCode-EG - منصة مصرية لحماية الأطفال',
+    description: 'تعرّف على KidCode-EG — منصة مصرية لحماية الأطفال باستخدام تقنية QR Code.',
+    type: 'website'
+  },
+  '/contact': {
+    title: 'تواصل معنا - KidCode-EG',
+    description: 'تواصل مع فريق KidCode-EG — دعم فني، استفسارات، اقتراحات.',
+    type: 'website'
+  },
+  '/faq': {
+    title: 'الأسئلة الشائعة - KidCode-EG',
+    description: 'إجابات شافية على جميع أسئلتك حول نظام KidCode-eg لحماية الأطفال.',
+    type: 'website'
+  },
+  '/how-it-works': {
+    title: 'مميزات الخدمة - KidCode-EG',
+    description: 'دليل شامل لمميزات خدمة KidCode-EG — التسجيل، الباقات، الإشعارات، لوحة تحكم الأسرة، والأمان.',
+    type: 'website'
+  },
+  '/reg': {
+    title: 'سجّل طفلك - KidCode-EG',
+    description: 'سجل طفلك الآن واحصل على رمز QR خاص به لحمايته في حالة فقدانه.',
+    type: 'website'
+  },
+  '/demo-register': {
+    title: 'جرب الخدمة مجاناً - KidCode-EG',
+    description: 'جرب خدمة KidCode-EG مجاناً قبل الاشتراك — شاهد كيف يحمي رمز QR طفلك.',
+    type: 'website'
+  },
+  '/privacy-policy': {
+    title: 'سياسة الخصوصية - KidCode-EG',
+    description: 'سياسة الخصوصية في KidCode-EG — كيف نجمع بياناتك ونحميها.',
+    type: 'website'
+  },
+  '/terms-and-conditions': {
+    title: 'الشروط والأحكام - KidCode-EG',
+    description: 'الشروط والأحكام لاستخدام خدمة KidCode-EG.',
+    type: 'website'
+  },
+  '/refund-policy': {
+    title: 'سياسة الاسترداد - KidCode-EG',
+    description: 'سياسة استرداد المبالغ في KidCode-EG — شروط الاسترداد خلال 14 يوماً.',
+    type: 'website'
+  },
+  '/delivery-policy': {
+    title: 'سياسة التسليم - KidCode-EG',
+    description: 'سياسة تسليم الخدمة في KidCode-EG.',
+    type: 'website'
+  }
+};
+
+// Map clean URLs → actual .html files (avoid infinite loop: .html not in matcher)
+const CLEAN_TO_FILE_MAP = {
+  '/': '/index.html',
+  '/about': '/about.html',
+  '/contact': '/contact.html',
+  '/faq': '/faq.html',
+  '/how-it-works': '/how-it-works.html',
+  '/reg': '/reg.html',
+  '/demo-register': '/demoRegister.html',
+  '/privacy-policy': '/privacy-policy.html',
+  '/terms-and-conditions': '/terms-and-conditions.html',
+  '/refund-policy': '/refund-policy.html',
+  '/delivery-policy': '/delivery-policy.html'
+};
+
+const OG_IMAGE_URL = 'https://www.kidcode-eg.com/assets/images/og-image.jpg';
+const OG_SITE_NAME = 'KidCode-EG';
+const OG_CACHE_TTL_MS = 60 * 1000;
+
+const ogHtmlCache = new Map();
+
+function escapeAttr(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function buildOGTags(og, requestUrl) {
+  const tags = [
+    { property: 'og:title', content: og.title },
+    { property: 'og:description', content: og.description },
+    { property: 'og:image', content: OG_IMAGE_URL },
+    { property: 'og:image:width', content: '1200' },
+    { property: 'og:image:height', content: '630' },
+    { property: 'og:url', content: requestUrl },
+    { property: 'og:type', content: og.type || 'website' },
+    { property: 'og:site_name', content: OG_SITE_NAME },
+    { name: 'twitter:card', content: 'summary_large_image' },
+    { name: 'twitter:title', content: og.title },
+    { name: 'twitter:description', content: og.description },
+    { name: 'twitter:image', content: OG_IMAGE_URL }
+  ];
+
+  return tags
+    .map(function(t) {
+      if (t.property) {
+        return '<meta property="' + t.property + '" content="' + escapeAttr(t.content) + '">';
+      }
+      return '<meta name="' + t.name + '" content="' + escapeAttr(t.content) + '">';
+    })
+    .join('\n    ');
+}
+
+function injectOGTags(html, og, requestUrl) {
+  if (/property=["']og:title["']/i.test(html)) return html;
+
+  const injection = '\n    <!-- H-11: OG Tags (server-side) -->\n    ' +
+    buildOGTags(og, requestUrl) + '\n';
+
+  if (/<\/head>/i.test(html)) {
+    return html.replace(/<\/head>/i, injection + '</head>');
+  }
+  return injection + html;
+}
+
+async function handleOGInjection(request, path) {
+  const og = OG_MAP[path];
+  if (!og) return undefined;
+
+  const origin = new URL(request.url).origin;
+  const actualFile = CLEAN_TO_FILE_MAP[path] || path;
+  const htmlUrl = origin + actualFile;
+
+  // Cache hit?
+  const now = Date.now();
+  const cached = ogHtmlCache.get(htmlUrl);
+  if (cached && (now - cached.ts) < OG_CACHE_TTL_MS) {
+    return new Response(
+      injectOGTags(cached.html, og, request.url),
+      {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'public, max-age=60, s-maxage=60'
+        }
+      }
+    );
+  }
+
+  // Fetch actual .html (not in matcher → no recursion)
+  try {
+    const res = await fetch(htmlUrl, { cache: 'no-store' });
+    if (!res.ok) return undefined;
+
+    const html = await res.text();
+    ogHtmlCache.set(htmlUrl, { html: html, ts: now });
+
+    return new Response(
+      injectOGTags(html, og, request.url),
+      {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'public, max-age=60, s-maxage=60'
+        }
+      }
+    );
+  } catch (e) {
+    // Fall-through: let Vercel handle the request normally
+    return undefined;
+  }
+}
+
+// ================================================================
 //  🗃️ Cache في الذاكرة
 // ================================================================
 let cachedPanelOpen = null;
@@ -136,6 +316,13 @@ function notFound() {
 export default async function middleware(request) {
   const url = new URL(request.url);
   const path = url.pathname;
+
+  // ─── 0. H-11: OG injection (public pages) ───
+  if (OG_MAP[path]) {
+    const ogRes = await handleOGInjection(request, path);
+    if (ogRes) return ogRes;
+    return undefined; // fall-through: Vercel handles rewrite
+  }
 
   // ─── 1. المسارات العامة (خارج الحماية) ───
   if (path.startsWith('/css/')) return undefined;
@@ -261,6 +448,18 @@ export const config = {
   runtime: 'nodejs',
   matcher: [
     '/admin/:path*',
-    '/api'
+    '/api',
+    // H-11: public pages for OG injection
+    '/',
+    '/about',
+    '/contact',
+    '/faq',
+    '/how-it-works',
+    '/reg',
+    '/demo-register',
+    '/privacy-policy',
+    '/terms-and-conditions',
+    '/refund-policy',
+    '/delivery-policy'
   ]
 };

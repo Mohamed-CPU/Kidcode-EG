@@ -14,12 +14,13 @@
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
     <title>تسجيل دخول المسوقين - كيدكود-ايجي</title>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/assets/css/all.min.css">
-    <link rel="stylesheet" href="css/base/main.css">
-    <link rel="stylesheet" href="css/pages/marketer-login.css">
-    <link rel="icon" type="image/png" sizes="32x32" href="assets/images/logo2.png">
+    <link rel="stylesheet" href="/css/base/main.css">
+    <link rel="stylesheet" href="/css/pages/marketer-login.css">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/logo2.png">
 </head>
 <body>
 
@@ -51,10 +52,10 @@
                     <i class="fas fa-sign-in-alt"></i> تسجيل الدخول
                 </button>
                 <div class="forgot-link">
-                    <a href="/marketer-forgot-password.html">نسيت كلمة السر</a>
+                    <a href="/marketer-forgot-password">نسيت كلمة السر</a>
                 </div>
                 <div id="loginMessage" class="message-box"></div>
-                <div class="register-link">ليس لديك حساب؟ <a href="/marketer-register.html">سجل الآن</a></div>
+                <div class="register-link">ليس لديك حساب؟ <a href="/marketer-register">سجل الآن</a></div>
             </form>
         </div>
     </div>
@@ -64,8 +65,8 @@
 <div id="footerPlaceholder"></div>
 
 <!-- ===== السكربتات (الترتيب الصحيح) ===== -->
-<script src="js/config.js"></script>
-<script src="js/header.js"></script>
+<script src="/js/config.js"></script>
+<script src="/js/header.js"></script>
 <script>
     // تحميل الهيدر من ملف خارجي
     fetch('/header.html')
@@ -75,8 +76,8 @@
         })
         .catch(err => console.warn('⚠️ فشل تحميل الهيدر:', err));
 </script>
-<script src="js/utils.js"></script>
-<script src="js/pages/marketer-login.js"></script>
+<script src="/js/utils.js"></script>
+<script src="/js/pages/marketer-login.js"></script>
 
 <!-- ===== تحميل الفوتر الموحد ===== -->
 <script>
