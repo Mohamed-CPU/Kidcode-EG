@@ -365,67 +365,79 @@ function broadcastSessionTerminated() {
             // ✅ أوقف الـ Timer
             stopSessionExpiryTimer();
 
-            // 1. امسح كل مفاتيح الجلسة
+            // H-68: targeted clear — no sessionStorage.clear(), no kc_* removal
+            // (kc_* belongs to childView; killing it here breaks its state)
+
+            // 1. امسح مفاتيح الجلسة من sessionStorage (only)
             try {
                 sessionStorage.removeItem(SESSION_KEY);
                 sessionStorage.removeItem(CHILD_ID_KEY);
                 sessionStorage.removeItem('family_session_expiry');
+                sessionStorage.removeItem('family_child_data');
+            } catch (e) {}
+
+            // 2. امسح family_* keys من localStorage (only — no kc_*)
+            try {
                 localStorage.removeItem(SESSION_KEY);
                 localStorage.removeItem(CHILD_ID_KEY);
                 localStorage.removeItem('family_session_expiry');
-            } catch (e) {}
-
-            // 2. امسح أي مفاتيح إضافية
-            try {
                 Object.keys(localStorage).forEach(function(key) {
-                    if (key.indexOf('family_') === 0 || key.indexOf('kc_') === 0) {
+                    if (key.indexOf('family_') === 0) {
                         localStorage.removeItem(key);
                     }
                 });
             } catch (e) {}
 
-            // 3. امسح Session Storage كامل
-            try { sessionStorage.clear(); } catch (e) {}
-
-            // 4. Redirect فوري مع reason محدد
+            // 3. Redirect فوري مع reason محدد
             window.location.replace('/family-login?reason=' + redirectReason);
         }
 
         // ============================================================
         //  🌐 API Call — مع فحص موحد للجلسة
         // ============================================================
-        async function apiCall(innerAction, payload, method) {
+        // H-62: timeout 15s via AbortController
+        async function apiCall(innerAction, payload, method, timeoutMs) {
             method = method || 'POST';
+            timeoutMs = timeoutMs || 15000;
+
             const url = API_ENDPOINT + '&innerAction=' + encodeURIComponent(innerAction);
 
             const reqHeaders = { 'Content-Type': 'application/json' };
             const authToken = getSession();
             if (authToken) reqHeaders['Authorization'] = 'Bearer ' + authToken;
 
+            const controller = new AbortController();
+            const timeoutId = setTimeout(function() { controller.abort(); }, timeoutMs);
+
             const options = {
                 method: method,
-                headers: reqHeaders
+                headers: reqHeaders,
+                signal: controller.signal
             };
 
-            let result;
-            if (method === 'POST') {
-                options.body = JSON.stringify(payload || {});
-                const res = await fetch(url, options);
-                result = await res.json();
-            } else {
-                const params = new URLSearchParams(payload || {});
-                const res = await fetch(url + '&' + params.toString(), options);
-                result = await res.json();
-            }
+            try {
+                let result;
+                if (method === 'POST') {
+                    options.body = JSON.stringify(payload || {});
+                    const res = await fetch(url, options);
+                    result = await res.json();
+                } else {
+                    const params = new URLSearchParams(payload || {});
+                    const res = await fetch(url + '&' + params.toString(), options);
+                    result = await res.json();
+                }
 
-            // ✅ فحص الجلسة — H-42: تمرير reason
-            if (isSessionError(result)) {
-                const reason = result.reason || 'session_expired';
-                handleSessionExpired(reason);
-                throw new Error('session_expired');
-            }
+                // ✅ فحص الجلسة — H-42: تمرير reason
+                if (isSessionError(result)) {
+                    const reason = result.reason || 'session_expired';
+                    handleSessionExpired(reason);
+                    throw new Error('session_expired');
+                }
 
-            return result;
+                return result;
+            } finally {
+                clearTimeout(timeoutId);
+            }
         }
 
     // ============================================================

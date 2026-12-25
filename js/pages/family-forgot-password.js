@@ -254,13 +254,22 @@
     //  API Call
     // ============================================================
     async function sendResetRequest(childID) {
-        const response = await fetch(API_ENDPOINT, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ childID: childID })
-        });
+        // H-71: timeout 15s via AbortController
+        const controller = new AbortController();
+        const timeoutId = setTimeout(function() { controller.abort(); }, 15000);
 
-        return await response.json();
+        try {
+            const response = await fetch(API_ENDPOINT, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ childID: childID }),
+                signal: controller.signal
+            });
+
+            return await response.json();
+        } finally {
+            clearTimeout(timeoutId);
+        }
     }
 
     // ============================================================
@@ -423,16 +432,13 @@
     //  Init
     // ============================================================
     function init() {
+        // H-70: only clear legacy TOTAL_ATTEMPTS_KEY — NOT rate limit state
+        // (ATTEMPTS_KEY / LOCK_UNTIL_KEY are current state; clearing them = disabling rate limit)
         try {
             const oldTotal = parseInt(localStorage.getItem(TOTAL_ATTEMPTS_KEY) || '0', 10);
-            if (oldTotal > 0 && oldTotal < 50) {
-                // ده lock قديم من النسخة القديمة → ننضّفه
+            if (oldTotal > 0) {
                 localStorage.removeItem(TOTAL_ATTEMPTS_KEY);
-                localStorage.removeItem(ATTEMPTS_KEY);
-                localStorage.removeItem(LOCK_UNTIL_KEY);
-                sessionStorage.removeItem(ATTEMPTS_KEY);
-                sessionStorage.removeItem(LOCK_UNTIL_KEY);
-                console.log('🧹 [Init] تم مسح Lock قديم');
+                console.log('🧹 [Init] تم مسح total counter قديم (rate limit state محفوظ)');
             }
         } catch (e) {}
 

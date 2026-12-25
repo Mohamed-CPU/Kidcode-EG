@@ -239,10 +239,21 @@
                     console.warn('⚠️ Broadcast failed:', e);
                 }
 
-                // 4. امسح كل حاجة
+                // H-69: targeted clear — no localStorage.clear() (kills kc_*, preferences)
                 try {
-                    sessionStorage.clear();
-                    localStorage.clear();
+                    sessionStorage.removeItem('family_session');
+                    sessionStorage.removeItem('family_child_id');
+                    sessionStorage.removeItem('family_session_expiry');
+                    sessionStorage.removeItem('family_child_data');
+
+                    localStorage.removeItem('family_session');
+                    localStorage.removeItem('family_child_id');
+                    localStorage.removeItem('family_session_expiry');
+                    Object.keys(localStorage).forEach(function(key) {
+                        if (key.indexOf('family_') === 0) {
+                            localStorage.removeItem(key);
+                        }
+                    });
                 } catch (e) {}
 
                 // 5. علّم إننا في وضع redirect

@@ -174,25 +174,33 @@
     // ============================================================
     //  API Calls
     // ============================================================
+    // H-72: timeout 15s via AbortController (POST + GET)
     async function callAPI(innerAction, payload, method) {
         method = method || 'POST';
         const url = API_ENDPOINT + '&innerAction=' + encodeURIComponent(innerAction);
 
+        const controller = new AbortController();
+        const timeoutId = setTimeout(function() { controller.abort(); }, 15000);
+
         const options = {
             method: method,
-            headers: { 'Content-Type': 'application/json' }
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal
         };
 
-        if (method === 'POST') {
-            options.body = JSON.stringify(payload || {});
-        } else {
-            // GET: append to URL
-            const params = new URLSearchParams(payload || {});
-            return fetch(url + '&' + params.toString()).then(function(r) { return r.json(); });
+        try {
+            if (method === 'POST') {
+                options.body = JSON.stringify(payload || {});
+                const response = await fetch(url, options);
+                return await response.json();
+            } else {
+                const params = new URLSearchParams(payload || {});
+                const response = await fetch(url + '&' + params.toString(), options);
+                return await response.json();
+            }
+        } finally {
+            clearTimeout(timeoutId);
         }
-
-        const response = await fetch(url, options);
-        return await response.json();
     }
 
     // ============================================================
@@ -230,7 +238,15 @@
                 password: password
             });
 
-            console.log('📩 familyLogin:', result);
+            // H-74: don't log session_token/csrf_token
+            console.log('📩 familyLogin:', {
+                success: result && result.success,
+                mode: result && result.mode,
+                error: result && result.error,
+                locked: result && result.locked,
+                deleted: result && result.deleted,
+                has_token: !!(result && (result.session_token || result.session))
+            });
 
             // ============================================================
             //  تحليل النتيجة
@@ -394,7 +410,12 @@
                 password: newPwd
             });
 
-            console.log('📩 completeFamilyMigration:', result);
+            // H-74: don't log session_token/csrf_token
+            console.log('📩 completeFamilyMigration:', {
+                success: result && result.success,
+                error: result && result.error,
+                has_token: !!(result && (result.session_token || result.session))
+            });
 
             if (result.success && result.session_token) {
                 saveSession(result);

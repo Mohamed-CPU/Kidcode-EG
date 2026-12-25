@@ -86,13 +86,20 @@
         console.log('✅ الهيدر الموحد تم تهيئته بنجاح');
     }
 
+    // H-58: expose initHeader للصفحات التي تحمّل الهيدر ديناميكياً
+    // (faq.html, demoRegister.html, confirm-found.html, confirm-received.html)
+    // - يعيد ضبط retryCount (يمنح 15 محاولة جديدة)
+    // - no-op لو isInitialized=true (آمن للاستدعاء المتكرر)
+    window.initHeader = function() {
+        retryCount = 0;
+        initHeader();
+    };
+
     // بدء التهيئة بعد تحميل الصفحة بالكامل
     if (document.readyState === 'complete' || document.readyState === 'interactive') {
-        // إذا كانت الصفحة قد حملت بالفعل، نبدأ فوراً
         console.log('🔄 بدء تهيئة الهيدر (الصفحة جاهزة)...');
         setTimeout(initHeader, 50);
     } else {
-        // وإلا ننتظر حدث DOMContentLoaded
         document.addEventListener('DOMContentLoaded', function() {
             console.log('🔄 DOMContentLoaded، بدء تهيئة الهيدر...');
             setTimeout(initHeader, 50);

@@ -6,6 +6,7 @@
 const Utils = window.Utils || {};
 
 // ✅ دالة مساعدة لإرسال الجلسة مع كل طلب
+// H-75: 15s timeout via AbortController
 async function mdFetch(url, options = {}) {
     const token = localStorage.getItem('marketer_session_token');
     if (token) {
@@ -14,13 +15,22 @@ async function mdFetch(url, options = {}) {
             'Authorization': 'Bearer ' + token
         };
     }
-    const response = await fetch(url, options);
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(function() { controller.abort(); }, 15000);
+    options.signal = controller.signal;
+
+    let response;
+    try {
+        response = await fetch(url, options);
+    } finally {
+        clearTimeout(timeoutId);
+    }
 
     // ✅ H-36: 401 = جلسة منتهية أو حساب موقوف → اطرد المستخدم لصفحة الدخول
     if (response.status === 401 && !window.__sessionRedirectInProgress) {
         window.__sessionRedirectInProgress = true;
 
-        // اقرأ السبب من الـ response (clone عشان ما نستهلكش الـ body الأصلي)
         let reason = 'invalid_session';
         try {
             const cloned = response.clone();
@@ -28,7 +38,6 @@ async function mdFetch(url, options = {}) {
             if (data && data.reason) reason = data.reason;
         } catch (e) {}
 
-        // امسح كل بيانات جلسة المسوّق
         try {
             localStorage.removeItem('marketerCode');
             localStorage.removeItem('marketerName');
@@ -37,13 +46,24 @@ async function mdFetch(url, options = {}) {
             sessionStorage.removeItem('marketer_session_expiry');
         } catch (e) {}
 
-        // اختر السبب للـ login page
         const redirectReason = reason === 'marketer_inactive'
             ? 'account_disabled'
             : 'session_expired';
 
-        // اطرد فوراً (replace = ما يحطش صفحة الداشبورد في الـ history)
         window.location.replace('/marketer-login.html?reason=' + redirectReason);
+    }
+
+    // H-79: ensure .json() won't throw on non-JSON error responses (e.g., 500 HTML)
+    if (!response.ok && response.status !== 401) {
+        const status = response.status;
+        const originalJson = response.json.bind(response);
+        response.json = async function() {
+            try {
+                return await originalJson();
+            } catch (e) {
+                return { success: false, error: 'http_' + status, http_status: status };
+            }
+        };
     }
 
     return response;
@@ -150,6 +170,16 @@ document.addEventListener('DOMContentLoaded', function() {
                     window.MarketerSession.stop();
                 }
             } catch (e) {}
+
+            // H-76: stop telegram polling + countdowns before backend call
+            try { stopMarketerPolling(); } catch (e) {}
+            try {
+                if (marketerCountdownInterval) {
+                    clearInterval(marketerCountdownInterval);
+                    marketerCountdownInterval = null;
+                }
+            } catch (e) {}
+            try { stopMarketerUnlinkOTPCountdown(); } catch (e) {}
             
             try {
                 await mdFetch('/api?action=marketer&innerAction=marketerLogout', { method: 'POST' });
@@ -908,13 +938,16 @@ function showMarketerTelegramModal(deepLink, expiresAt) {
     }
 
     // "المتابعة بالإيميل فقط"
-    function switchToEmailOnly() {
+    async function switchToEmailOnly() {
         const confirmed = confirm(
             'سيتم استقبال الإشعارات على بريدك الإلكتروني.\n\n' +
             'يمكنك تفعيل تليجرام لاحقاً من هذه الصفحة في أي وقت.\n\n' +
             'هل تريد المتابعة؟'
         );
         if (!confirmed) return;
+
+        // H-77: actually save preference on backend
+        await changeMarketerNotificationMethod('email');
 
         if (notLinkedView) {
             notLinkedView.innerHTML = `
@@ -1484,18 +1517,24 @@ function showMarketerTelegramModal(deepLink, expiresAt) {
     // 🆕 بيانات مؤقتة لطلب السحب قبل التأكيد
     let pendingWithdrawData = null;
 
+    // H-78: keep observer refs to disconnect on unload / re-init
+    let withdrawStatsObserver = null;
+    let deleteWarningsStatsObserver = null;
+
     function initWithdraw() {
         const form = document.getElementById('withdrawForm');
         if (!form) return;
 
         const statsGrid = document.getElementById('statsGrid');
         if (statsGrid && typeof MutationObserver !== 'undefined') {
-            const obs = new MutationObserver(function() {
+            // H-78: disconnect old observer if any + keep ref
+            if (withdrawStatsObserver) withdrawStatsObserver.disconnect();
+            withdrawStatsObserver = new MutationObserver(function() {
                 if (statsGrid.style.display !== 'none') {
                     refreshWithdrawData();
                 }
             });
-            obs.observe(statsGrid, { attributes: true, attributeFilter: ['style'] });
+            withdrawStatsObserver.observe(statsGrid, { attributes: true, attributeFilter: ['style'] });
         }
 
         const transferInput = document.getElementById('withdrawTransferNumber');
@@ -2098,7 +2137,9 @@ function showMarketerTelegramModal(deepLink, expiresAt) {
         // Also update when statsGrid changes
         const statsGrid = document.getElementById('statsGrid');
         if (statsGrid && typeof MutationObserver !== 'undefined') {
-            const obs = new MutationObserver(function() {
+            // H-78: disconnect old observer if any + keep ref
+            if (deleteWarningsStatsObserver) deleteWarningsStatsObserver.disconnect();
+            deleteWarningsStatsObserver = new MutationObserver(function() {
                 if (statsGrid.style.display !== 'none') {
                     // If modal is open, refresh
                     const modal = document.getElementById('deleteConfirmModal');
@@ -2107,8 +2148,14 @@ function showMarketerTelegramModal(deepLink, expiresAt) {
                     }
                 }
             });
-            obs.observe(statsGrid, { attributes: true, attributeFilter: ['style'] });
+            deleteWarningsStatsObserver.observe(statsGrid, { attributes: true, attributeFilter: ['style'] });
         }
+
+        // H-78: cleanup observers on page unload
+        window.addEventListener('pagehide', function() {
+            if (withdrawStatsObserver) { withdrawStatsObserver.disconnect(); withdrawStatsObserver = null; }
+            if (deleteWarningsStatsObserver) { deleteWarningsStatsObserver.disconnect(); deleteWarningsStatsObserver = null; }
+        });
     }
 
         // ============================================================

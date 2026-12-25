@@ -48,18 +48,37 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         try {
-            const response = await fetch('/api', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    action: 'resetPassword',
-                    token: token,
-                    newPassword: password,
-                    confirmPassword: confirm
-                })
-            });
+            // H-85: 15s timeout + response.ok check
+            const controller = new AbortController();
+            const timeoutId = setTimeout(function() { controller.abort(); }, 15000);
 
-            const result = await response.json();
+            let response;
+            try {
+                response = await fetch('/api', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'resetPassword',
+                        token: token,
+                        newPassword: password,
+                        confirmPassword: confirm
+                    }),
+                    signal: controller.signal
+                });
+            } finally {
+                clearTimeout(timeoutId);
+            }
+
+            let result;
+            try {
+                result = await response.json();
+            } catch (e) {
+                result = { success: false, error: 'http_' + response.status };
+            }
+
+            if (!response.ok && !result.error) {
+                result = { success: false, error: 'http_' + response.status };
+            }
 
             if (result.success) {
                 messageDiv.className = 'message success';

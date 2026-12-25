@@ -24,6 +24,17 @@ function escapeHtml(str) {
         .replace(/'/g, '&#039;');
 }
 
+// H-84: regFetch — timeout via AbortController
+async function regFetch(url, options = {}, timeoutMs = 15000) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(function() { controller.abort(); }, timeoutMs);
+    try {
+        return await fetch(url, { ...options, signal: controller.signal });
+    } finally {
+        clearTimeout(timeoutId);
+    }
+}
+
 // 🔐 قراءة جلسة الأسرة (لطلبات ربط تليجرام بعد التسجيل)
 function getFamilySessionToken() {
     try {
@@ -283,7 +294,7 @@ async function loadConfig() {
         if (stored) document.getElementById('remainingCount').textContent = stored;
 
         // 2. fetch من Vercel (Supabase-First)
-        const configRes = await fetch('/api?action=config', { cache: 'no-store' });
+        const configRes = await regFetch('/api?action=config', { cache: 'no-store' });
         const config = await configRes.json();
         console.log('📩 استجابة config:', config);
 
@@ -519,7 +530,7 @@ async function validateMarketerCode(code) {
     }
 
     try {
-        const response = await fetch(`/api?action=marketer&innerAction=validateMarketerCode&code=${encodeURIComponent(code)}`);
+        const response = await regFetch(`/api?action=marketer&innerAction=validateMarketerCode&code=${encodeURIComponent(code)}`);
         const result = await response.json();
 
         const plan = document.getElementById('planSelect').value;
@@ -974,7 +985,7 @@ async function generateParentQR(parentType) {
         const tgHeaders = { 'Content-Type': 'application/json' };
         if (authToken) tgHeaders['Authorization'] = 'Bearer ' + authToken;
 
-        const res = await fetch('/api?action=telegram', {
+        const res = await regFetch('/api?action=telegram', {
             method: 'POST',
             headers: tgHeaders,
             body: JSON.stringify({
@@ -1072,14 +1083,14 @@ function startParentQRPolling() {
             const tgHeaders = { 'Content-Type': 'application/json' };
             if (authToken) tgHeaders['Authorization'] = 'Bearer ' + authToken;
 
-            const res = await fetch('/api?action=telegram', {
+            const res = await regFetch('/api?action=telegram', {
                 method: 'POST',
                 headers: tgHeaders,
                 body: JSON.stringify({
                     innerAction: 'getTelegramStatus',
                     childID: modalState.childID
                 })
-            });
+            }, 5000);
 
             const data = await res.json();
             const targetParent = modalState.currentParentType;
@@ -1381,11 +1392,11 @@ async function analyzeFaceImage(base64) {
     if (consentError) consentError.classList.remove('show');
 
     try {
-        const response = await fetch('/api/analyze-face', {
+        const response = await regFetch('/api/analyze-face', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ image: base64 })
-        });
+        }, 30000);
 
         // 🔒 C-8: Handle rate limit (429)
         if (response.status === 429) {
@@ -1905,7 +1916,7 @@ async function submitData(e) {
             showPaymentRedirectOverlay(planName);
             
             try {
-                const intentionRes = await fetch('/api?action=createPaymobIntention', {
+                const intentionRes = await regFetch('/api?action=createPaymobIntention', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({

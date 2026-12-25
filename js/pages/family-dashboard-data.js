@@ -971,10 +971,19 @@ function formatBirthDateForDisplay(dateStr) {
         if (!isMarketerReadonly && marketerCode && marketerCode !== (state.childData && state.childData.marketerId || '')) {
             // تحقق من الكود
         try {
-            const validateRes = await fetch(
-                (window.CONFIG && window.CONFIG.API_URL ? window.CONFIG.API_URL : '') +
-                '?action=validateMarketerCode&code=' + encodeURIComponent(marketerCode)
-            );
+            // H-67: use /api directly + timeout (was CONFIG.API_URL → GAS)
+            const controller = new AbortController();
+            const timeoutId = setTimeout(function() { controller.abort(); }, 10000);
+
+            let validateRes;
+            try {
+                validateRes = await fetch(
+                    '/api?action=validateMarketerCode&code=' + encodeURIComponent(marketerCode),
+                    { signal: controller.signal }
+                );
+            } finally {
+                clearTimeout(timeoutId);
+            }
 
             if (!validateRes.ok) {
                 throw new Error('HTTP ' + validateRes.status);

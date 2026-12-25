@@ -145,22 +145,38 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         try {
-            const response = await fetch('/api', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    action: 'registerMarketer',
-                    name: name,
-                    phone: phone,
-                    email: email,
-                    governorate: governorate,
-                    password: password,
-                    confirmPassword: confirm,
-                    notificationMethod: notificationMethod
-                })
-            });
+            // H-87: 15s timeout + non-JSON safe parse
+            const controller = new AbortController();
+            const timeoutId = setTimeout(function() { controller.abort(); }, 15000);
 
-            const result = await response.json();
+            let response;
+            try {
+                response = await fetch('/api', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'registerMarketer',
+                        name: name,
+                        phone: phone,
+                        email: email,
+                        governorate: governorate,
+                        password: password,
+                        confirmPassword: confirm,
+                        notificationMethod: notificationMethod
+                    }),
+                    signal: controller.signal
+                });
+            } finally {
+                clearTimeout(timeoutId);
+            }
+
+            let result;
+            try {
+                result = await response.json();
+            } catch (e) {
+                result = { success: false, error: 'http_' + response.status };
+            }
+
             console.log('📩 registerMarketer:', result);
 
             if (result.success) {

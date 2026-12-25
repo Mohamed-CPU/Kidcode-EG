@@ -30,9 +30,20 @@ document.addEventListener('DOMContentLoaded', function() {
         return;
     }
 
-    // إرسال طلب إلغاء الاشتراك إلى Vercel
-    fetch(`/api?action=unsubscribe&token=${encodeURIComponent(token)}`, { cache: 'no-store' })
-        .then(response => response.json())
+    // H-86: 15s timeout + non-JSON safe parse
+    const controller = new AbortController();
+    const timeoutId = setTimeout(function() { controller.abort(); }, 15000);
+
+    fetch(`/api?action=unsubscribe&token=${encodeURIComponent(token)}`, {
+        cache: 'no-store',
+        signal: controller.signal
+    })
+        .then(function(response) {
+            clearTimeout(timeoutId);
+            return response.json().catch(function() {
+                return { success: false, error: 'http_' + response.status };
+            });
+        })
         .then(result => {
             if (result.success) {
                 icon.className = 'status-icon success';

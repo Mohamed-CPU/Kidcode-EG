@@ -39,11 +39,11 @@ var msgEl = null;
 var tokenExpiryTime = null;
 var activeReportData = null;
 
-// ✅ شبكة الأمان: إذا حدث أي خطأ برمجي (Crash)، يتم تدمير الصفحة وعرض شاشة الانتهاء فوراً
-window.onerror = function() {
-    if (typeof triggerSessionExpiry === 'function') {
-        triggerSessionExpiry();
-    }
+// H-60: log only — don't kill session on any JS error
+// - the 5-min token timer + visibilitycheck + server check are the real protection
+// - triggering expiry on any error (extensions, minor bugs, third-party) kills legit sessions
+window.onerror = function(message, source, lineno, colno, error) {
+    console.error('❌ [childView] JS error:', message, source, lineno, colno);
     return false;
 };
 
@@ -765,9 +765,23 @@ function bindVisibilityCheckForToken() {
         }
     }
 
-    // 🔧 NEW: فحص سيرفر — المرجع النهائي مهما كانت ساعة الجهاز
+    // H-61: throttle checkServerNow — 10s min between calls + inflight dedup
+    let __lastServerCheckAt = 0;
+    let __serverCheckInflight = false;
+    const SERVER_CHECK_THROTTLE_MS = 10000;
+
     function checkServerNow() {
         if (!childInfo.id || !childInfo.token) return;
+
+        // throttle: skip if recent
+        const now = Date.now();
+        if (now - __lastServerCheckAt < SERVER_CHECK_THROTTLE_MS) return;
+
+        // dedup: skip if a check is already in flight
+        if (__serverCheckInflight) return;
+
+        __lastServerCheckAt = now;
+        __serverCheckInflight = true;
 
         let url = '/api?action=child&id=' + encodeURIComponent(childInfo.id) +
                   '&tempToken=' + encodeURIComponent(childInfo.token) +
@@ -788,7 +802,6 @@ function bindVisibilityCheckForToken() {
                         showExpiredOnce();
                     }
                 } else if (data && data.success === true && data.expiresAt) {
-                    // تحديث tokenExpiryTime لو السيرفر رجّع قيمة جديدة
                     const newExpiry = (window.Utils && typeof window.Utils.parseToDate === 'function')
                         ? window.Utils.parseToDate(data.expiresAt)
                         : new Date(data.expiresAt);
@@ -797,7 +810,8 @@ function bindVisibilityCheckForToken() {
                     }
                 }
             })
-            .catch(function() { /* فشل صامت */ });
+            .catch(function() { /* فشل صامت */ })
+            .finally(function() { __serverCheckInflight = false; });
     }
 
     document.addEventListener('visibilitychange', function() {

@@ -167,17 +167,26 @@
     // ============================================================
     //  API Call
     // ============================================================
+    // H-73: timeout 15s via AbortController
     async function callResetAPI(token, newPassword) {
-        const response = await fetch(API_ENDPOINT, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                token: token,
-                newPassword: newPassword
-            })
-        });
+        const controller = new AbortController();
+        const timeoutId = setTimeout(function() { controller.abort(); }, 15000);
 
-        return await response.json();
+        try {
+            const response = await fetch(API_ENDPOINT, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    token: token,
+                    newPassword: newPassword
+                }),
+                signal: controller.signal
+            });
+
+            return await response.json();
+        } finally {
+            clearTimeout(timeoutId);
+        }
     }
 
     // ============================================================
