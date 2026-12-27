@@ -67,6 +67,26 @@
     }
 
     // ============================================================
+    //  🔍 verifyTokenStatus — التحقق من صلاحية التوكن (GET)
+    //  - يُستدعى في init() قبل عرض الفورم
+    //  - 10s timeout
+    // ============================================================
+    async function verifyTokenStatus(token) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(function() { controller.abort(); }, 10000);
+
+        try {
+            const response = await fetch(
+                '/api?action=family&innerAction=verifyResetToken&token=' + encodeURIComponent(token),
+                { cache: 'no-store', signal: controller.signal }
+            );
+            return await response.json();
+        } finally {
+            clearTimeout(timeoutId);
+        }
+    }
+
+    // ============================================================
     //  Helpers
     // ============================================================
     function showState(stateName) {
@@ -317,7 +337,7 @@
     // ============================================================
     //  Init
     // ============================================================
-    function init() {
+    async function init() {
         bindEvents();
         console.log('✅ family-reset-password.js initialized');
 
@@ -336,13 +356,61 @@
             return;
         }
 
-        // 3. توكن موجود → نعرض الفورم
-        // (التحقق الفعلي من التوكن بيحصل وقت الإرسال عبر API)
-        showState('form');
+        // 3. (NEW) تحقق من صلاحية التوكن قبل عرض الفورم
+        //    - يمنع المستخدم من رؤية الفورم لتوكن مستخدم/منتهي
+        showState('loading');
 
-        setTimeout(function() {
-            if (els.newPassword) els.newPassword.focus();
-        }, 300);
+        try {
+            const result = await verifyTokenStatus(state.token);
+
+            if (result && result.valid === true) {
+                // ✅ التوكن صالح → عرض الفورم
+                showState('form');
+                setTimeout(function() {
+                    if (els.newPassword) els.newPassword.focus();
+                }, 300);
+                return;
+            }
+
+            // ❌ التوكن غير صالح → رسالة مخصصة حسب السبب
+            const reason = result && result.reason;
+
+            if (els.invalidReason) {
+                if (reason === 'used') {
+                    els.invalidReason.innerHTML =
+                        '✅ <strong>تم استخدام الرابط بالفعل.</strong>' +
+                        '<br><br>' +
+                        'في حالة عدم تغيير كلمة السر يرجى <a href="/family-forgot-password" style="color:#22559F; font-weight:700; text-decoration:underline;">طلب رابط جديد</a>.';
+                } else if (reason === 'expired') {
+                    els.invalidReason.innerHTML =
+                        '⏰ <strong>انتهت صلاحية الرابط.</strong>' +
+                        '<br><br>' +
+                        'الرابط صالح لمدة <strong>5 دقائق</strong> فقط. يرجى <a href="/family-forgot-password" style="color:#22559F; font-weight:700; text-decoration:underline;">طلب رابط جديد</a>.';
+                } else if (reason === 'server_error') {
+                    els.invalidReason.innerHTML =
+                        '⚠️ حدث خطأ أثناء التحقق من الرابط.' +
+                        '<br><br>' +
+                        'يرجى المحاولة مرة أخرى أو <a href="/family-forgot-password" style="color:#22559F; font-weight:700; text-decoration:underline;">طلب رابط جديد</a>.';
+                } else {
+                    // not_found أو غير معروف
+                    els.invalidReason.innerHTML =
+                        'الرابط غير صحيح أو غير موجود.' +
+                        '<br><br>' +
+                        'يرجى <a href="/family-forgot-password" style="color:#22559F; font-weight:700; text-decoration:underline;">طلب رابط جديد</a>.';
+                }
+            }
+
+            showState('invalid');
+
+        } catch (err) {
+            // فشل الاتصال (شبكة/AbortError) → fail-open: نعرض الفورم
+            // التحقق النهائي سيحدث عند الإرسال (POST)
+            console.error('❌ verifyTokenStatus error:', err);
+            showState('form');
+            setTimeout(function() {
+                if (els.newPassword) els.newPassword.focus();
+            }, 300);
+        }
     }
 
     // ============================================================

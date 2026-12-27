@@ -669,6 +669,7 @@ async function handleFamily(req, res) {
       'completeFamilyMigration',
       'familyForgotPassword',
       'familyResetPassword',
+      'verifyResetToken',
       'changeFamilyPassword',
       'setFamilyPassword',
       'hasFamilyPassword',
@@ -725,6 +726,7 @@ async function handleFamily(req, res) {
       'verifyFamilySession',
       'completeFamilyMigration',
       'familyForgotPassword',
+      'verifyResetToken',
       'familyResetPassword',
       'hasFamilyPassword'
     ];
@@ -775,6 +777,7 @@ async function handleFamily(req, res) {
       'setFamilyPassword',
       'changeFamilyPassword',
       'familyForgotPassword',
+      'verifyResetToken',
       'familyResetPassword',
       'deleteFaceFeatures',
       'saveFaceFeatures',
