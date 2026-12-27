@@ -1476,6 +1476,24 @@ async function handleCleanup(req, res) {
         } catch (e) {
           console.warn('⚠️ [cleanup] rate limits cleanup failed:', e.message);
         }
+        // ✅ H-11: نظّف جلسات المسوقين المنتهية
+        try {
+          const { cleanupAllExpiredMarketerSessions } = await import('../lib/db/marketer-write.js');
+          const marketerCleanup = await cleanupAllExpiredMarketerSessions();
+          result.marketerSessions = marketerCleanup;
+        } catch (e) {
+          console.warn('⚠️ [cleanup] marketer sessions cleanup failed:', e.message);
+        }
+        break;
+
+      case 'marketerSessions':
+        try {
+          const { cleanupAllExpiredMarketerSessions } = await import('../lib/db/marketer-write.js');
+          result = await cleanupAllExpiredMarketerSessions();
+        } catch (e) {
+          console.error('❌ [cleanup] marketerSessions failed:', e.message);
+          result = { success: false, error: e.message };
+        }
         break;
     }
 
