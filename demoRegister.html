@@ -86,7 +86,7 @@
         .then(response => response.text())
         .then(data => {
             document.getElementById('headerPlaceholder').innerHTML = data;
-            // H-15: تفعيل قائمة الهامبورغر بعد تحميل الهيدر
+            // H-16: تفعيل قائمة الهامبورغر بعد تحميل الهيدر
             if (window.initHeader && typeof window.initHeader === 'function') {
                 setTimeout(window.initHeader, 100);
             }

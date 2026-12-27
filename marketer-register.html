@@ -190,10 +190,15 @@
 <script src="js/config.js"></script>
 <script src="js/header.js"></script>
 <script>
+    // تحميل الهيدر من ملف خارجي
     fetch('/header.html')
         .then(response => response.text())
         .then(data => {
             document.getElementById('headerPlaceholder').innerHTML = data;
+            // H-16: تفعيل قائمة الهامبورغر بعد تحميل الهيدر
+            if (window.initHeader && typeof window.initHeader === 'function') {
+                setTimeout(window.initHeader, 100);
+            }
         })
         .catch(err => console.warn('⚠️ فشل تحميل الهيدر:', err));
 </script>
