@@ -249,6 +249,8 @@ export default async function handler(req, res) {
       return handleMarketerWrite(req, res);
     case 'forgotPassword':
       return handleMarketerWrite(req, res);
+    case 'verifyMarketerResetToken':
+      return handleMarketerWrite(req, res);
     case 'resetPassword':
       return handleMarketerWrite(req, res);
     case 'marketerDeleteAccount':
@@ -1077,7 +1079,7 @@ async function handleMarketerWrite(req, res) {
   delete params.action;
 
   // 🔐 بوابة المصادقة (حذف الحساب يحتاج جلسة)
-  const PUBLIC_WRITE_ACTIONS = ['registerMarketer', 'forgotPassword', 'resetPassword'];
+  const PUBLIC_WRITE_ACTIONS = ['registerMarketer', 'forgotPassword', 'verifyMarketerResetToken', 'resetPassword'];
   if (!PUBLIC_WRITE_ACTIONS.includes(action)) {
     const authHeader = String(req.headers['authorization'] || '');
     const sessionToken = authHeader.replace(/^Bearer\s+/i, '').trim();
@@ -1097,7 +1099,7 @@ async function handleMarketerWrite(req, res) {
   }
 
   try {
-    const SUPABASE_WRITE_ACTIONS = ['registerMarketer', 'forgotPassword', 'resetPassword', 'marketerDeleteAccount'];
+    const SUPABASE_WRITE_ACTIONS = ['registerMarketer', 'forgotPassword', 'verifyMarketerResetToken', 'resetPassword', 'marketerDeleteAccount'];
 
     if (SUPABASE_WRITE_ACTIONS.includes(action)) {
       try {
