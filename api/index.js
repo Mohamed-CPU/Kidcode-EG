@@ -2419,7 +2419,7 @@ async function handleScanGateway(req, res) {
   const id = String(req.query.id || '').trim();
 
   if (!id) {
-    return res.redirect(302, '/childView.?error=missing_id');
+    return res.redirect(302, '/childView?error=missing_id');
   }
 
   // ✅ 1. فحص بيئة المسح (منع الكمبيوتر)
@@ -2428,7 +2428,7 @@ async function handleScanGateway(req, res) {
 
   if (!isMobile) {
     console.warn(`[Security] Desktop access blocked for child: ${id}`);
-    return res.redirect(302, `/childView.?error=desktop_not_allowed`);
+    return res.redirect(302, `/childView?error=desktop_not_allowed`);
   }
 
   try {
