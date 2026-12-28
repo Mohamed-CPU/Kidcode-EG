@@ -83,23 +83,23 @@ document.addEventListener('DOMContentLoaded', async function() {
                 messageDiv.innerHTML =
                     '✅ <strong>تم استخدام الرابط بالفعل.</strong><br><br>' +
                     'في حالة عدم تغيير كلمة السر يرجى ' +
-                    '<a href="/marketer-forgot-password.html" style="color:#22559F; font-weight:700; text-decoration:underline;">طلب رابط جديد</a>.';
+                    '<a href="/marketer-forgot-password" style="color:#22559F; font-weight:700; text-decoration:underline;">طلب رابط جديد</a>.';
             } else if (reason === 'not_found') {
                 // 🆕 Now truly "not found" — never existed or old after another reset
                 messageDiv.innerHTML =
                     '⚠️ <strong>الرابط غير صحيح أو غير موجود.</strong><br><br>' +
                     'يرجى ' +
-                    '<a href="/marketer-forgot-password.html" style="color:#22559F; font-weight:700; text-decoration:underline;">طلب رابط جديد</a>.';
+                    '<a href="/marketer-forgot-password" style="color:#22559F; font-weight:700; text-decoration:underline;">طلب رابط جديد</a>.';
             } else if (reason === 'expired') {
                 messageDiv.innerHTML =
                     '⏰ <strong>انتهت صلاحية الرابط.</strong><br><br>' +
                     'يرجى ' +
-                    '<a href="/marketer-forgot-password.html" style="color:#22559F; font-weight:700; text-decoration:underline;">طلب رابط جديد</a>.';
+                    '<a href="/marketer-forgot-password" style="color:#22559F; font-weight:700; text-decoration:underline;">طلب رابط جديد</a>.';
             } else {
                 messageDiv.innerHTML =
                     '⚠️ <strong>تعذر التحقق من الرابط.</strong><br><br>' +
                     'يرجى ' +
-                    '<a href="/marketer-forgot-password.html" style="color:#22559F; font-weight:700; text-decoration:underline;">طلب رابط جديد</a>.';
+                    '<a href="/marketer-forgot-password" style="color:#22559F; font-weight:700; text-decoration:underline;">طلب رابط جديد</a>.';
             }
 
             btn.disabled = true;
@@ -194,7 +194,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 btn.disabled = true;
                 form.reset();
                 setTimeout(() => {
-                    window.location.href = '/marketer-login.html';
+                    window.location.href = '/marketer-login';
                 }, 3000);
             } else {
                 messageDiv.className = 'message error';

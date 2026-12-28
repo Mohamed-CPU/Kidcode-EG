@@ -228,9 +228,9 @@
                         <input type="checkbox" id="contactAgree" required>
                         <label for="contactAgree">
                             أوافق على
-                            <a href="privacy-policy.html" target="_blank">سياسة الخصوصية</a>
+                            <a href="/privacy-policy"" target="_blank">سياسة الخصوصية</a>
                             و
-                            <a href="terms-and-conditions.html" target="_blank">الشروط والأحكام</a>
+                            <a href="/terms-and-conditions" target="_blank">الشروط والأحكام</a>
                             <span class="required"></span>
                         </label>
                         <div class="field-error" id="contactAgreeError"></div>
@@ -320,7 +320,7 @@
             </div>
 
             <div class="faq-more">
-                <a href="faq.html" class="link-more">
+                <a href="/faq" class="link-more">
                     عرض جميع الأسئلة الشائعة
                     <i class="fas fa-arrow-left"></i>
                 </a>
@@ -341,7 +341,7 @@
         const placeholder = document.getElementById('headerPlaceholder');
         if (!placeholder) return;
 
-        fetch('/header.html')
+        fetch('/header')
             .then(response => {
                 if (!response.ok) throw new Error('HTTP ' + response.status);
                 return response.text();
@@ -376,7 +376,7 @@
         const footerPlaceholder = document.getElementById('footerPlaceholder');
         if (!footerPlaceholder) return;
 
-        fetch('/footer.html')
+        fetch('/footer')
             .then(response => {
                 if (!response.ok) throw new Error('HTTP ' + response.status);
                 return response.text();

@@ -50,7 +50,7 @@ async function mdFetch(url, options = {}) {
             ? 'account_disabled'
             : 'session_expired';
 
-        window.location.replace('/marketer-login.html?reason=' + redirectReason);
+        window.location.replace('/marketer-login?reason=' + redirectReason);
     }
 
     // H-79: ensure .json() won't throw on non-JSON error responses (e.g., 500 HTML)
@@ -189,7 +189,7 @@ document.addEventListener('DOMContentLoaded', function() {
             localStorage.removeItem('marketerName');
             localStorage.removeItem('marketer_session_token');
             localStorage.removeItem('marketer_session_expiry');
-            window.location.href = '/marketer-login.html';
+            window.location.href = '/marketer-login';
         });
     }
 
@@ -1052,7 +1052,7 @@ function showMarketerTelegramModal(deepLink, expiresAt) {
         const marketerCode = localStorage.getItem('marketerCode');
         if (!marketerCode) return;
 
-        const refLink = window.location.origin + '/reg.html?ref=' + encodeURIComponent(marketerCode);
+        const refLink = window.location.origin + '/reg?ref=' + encodeURIComponent(marketerCode);
         const refLinkInput = document.getElementById('marketerRefLink');
         const copyBtn = document.getElementById('copyRefLinkBtn');
         const shareBtn = document.getElementById('shareRefLinkBtn');
@@ -1344,7 +1344,7 @@ function showMarketerTelegramModal(deepLink, expiresAt) {
                 const refInput = document.getElementById('marketerRefLink');
                 const code = getMarketerCode();
                 if (refInput && code) {
-                    refInput.value = window.location.origin + '/reg.html?ref=' + encodeURIComponent(code);
+                    refInput.value = window.location.origin + '/reg?ref=' + encodeURIComponent(code);
                 }
             },
             reloadWithdrawBtn: async function() {
@@ -2662,7 +2662,7 @@ function showMarketerTelegramModal(deepLink, expiresAt) {
         console.warn('🚫 [Marketer Expiry] انتهت الجلسة — redirect');
         stopTimer();
         clearMarketerStorage();
-        window.location.replace('/marketer-login.html?reason=session_expired');
+        window.location.replace('/marketer-login?reason=session_expired');
     }
 
     function startTimer() {

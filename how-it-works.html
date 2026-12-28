@@ -218,7 +218,7 @@
 
                             <p style="margin-top:14px;"><strong>الطريقة الثانية: الرابط التسويقي (أسهل وأسرع)</strong></p>
                             <ol class="hiw-steps-list">
-                                <li>الحصول على الرابط التسويقي من المسوق (صيغة: <code style="background:#F1F5F9;padding:2px 6px;border-radius:4px;font-family:monospace;direction:ltr;display:inline-block;">reg.html?ref=MAXXXX</code>).</li>
+                                <li>الحصول على الرابط التسويقي من المسوق (صيغة: <code style="background:#F1F5F9;padding:2px 6px;border-radius:4px;font-family:monospace;direction:ltr;display:inline-block;">/reg?ref=MAXXXX</code>).</li>
                                 <li>فتح الرابط مباشرة — سيُملأ حقل كود المسوق <strong>تلقائياً وإلزامياً</strong>.</li>
                                 <li>يظهر الخصم فور فتح الصفحة، دون كتابة أي شيء يدوياً.</li>
                             </ol>
@@ -702,7 +702,7 @@
                         </summary>
                         <div class="hiw-item-content">
                             <p>يُمنح كل مسوق <strong>رابطاً تسويقياً فريداً</strong> من لوحة تحكم المسوقين، بالصيغة التالية:</p>
-                            <div class="hiw-code-box" style="background:#F1F5F9;padding:12px 16px;border-radius:10px;direction:ltr;font-family:monospace;font-size:0.9rem;text-align:center;margin:12px 0;overflow-x:auto;">https://www.kidcode-eg.com/reg.html?ref=MAXXXX</div>
+                            <div class="hiw-code-box" style="background:#F1F5F9;padding:12px 16px;border-radius:10px;direction:ltr;font-family:monospace;font-size:0.9rem;text-align:center;margin:12px 0;overflow-x:auto;">https://www.kidcode-eg.com/reg?ref=MAXXXX</div>
                             <p><strong>ميزات الرابط:</strong></p>
                             <ul class="hiw-features-list">
                                 <li>عند فتح الرابط، يُملأ حقل كود المسوق <strong>تلقائياً وإلزامياً</strong> في صفحة التسجيل.</li>
@@ -900,7 +900,7 @@
     (function() {
         const headerPlaceholder = document.getElementById('headerPlaceholder');
         if (headerPlaceholder) {
-            fetch('/header.html')
+            fetch('/header')
                 .then(response => response.text())
                 .then(data => {
                     headerPlaceholder.innerHTML = data;
@@ -913,7 +913,7 @@
 
         const footerPlaceholder = document.getElementById('footerPlaceholder');
         if (footerPlaceholder) {
-            fetch('/footer.html')
+            fetch('/footer')
                 .then(response => response.text())
                 .then(html => { footerPlaceholder.innerHTML = html; })
                 .catch(err => console.warn('⚠️ فشل تحميل الفوتر:', err));

@@ -68,7 +68,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const existingExpiry = getExistingExpiry();
         if (existingExpiry && Date.now() < existingExpiry) {
             console.log('ℹ️ جلسة صالحة موجودة، توجيه إلى لوحة التحكم');
-            window.location.href = '/marketer-dashboard.html';
+            window.location.href = '/marketer-dashboard';
             return;
         }
         console.log('⚠️ جلسة منتهية أو بدون expiry — تنظيف');
@@ -189,7 +189,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 messageDiv.style.display = 'block';
 
                 setTimeout(() => {
-                    window.location.href = '/marketer-dashboard.html';
+                    window.location.href = '/marketer-dashboard';
                 }, 1000);
             } else {
                 messageDiv.className = 'message-box error';

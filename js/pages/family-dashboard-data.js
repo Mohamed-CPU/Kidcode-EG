@@ -183,7 +183,7 @@
                     ? 'account_deleted'
                     : 'account_suspended';
 
-                window.location.replace('/family-login.html?reason=' + reason);
+                window.location.replace('/family-login?reason=' + reason);
                 return;
             }
 
@@ -193,7 +193,7 @@
                     sessionStorage.clear();
                     localStorage.clear();
                 } catch (e) {}
-                window.location.replace('/family-login.html?reason=session_expired');
+                window.location.replace('/family-login?reason=session_expired');
                 return;
             }
 

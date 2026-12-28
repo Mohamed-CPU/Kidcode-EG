@@ -196,7 +196,7 @@ async function fetchTokenAndData() {
 
     if (id === 'KC-01007') {
         if (!demoToke) {
-            window.location.href = '/demoRegister.html';
+            window.location.href = '/demoRegister';
             return;
         }
     }
@@ -386,7 +386,7 @@ async function fetchTokenAndData() {
             } else if (errorCode === 'account_inactive' || errorCode === 'inactive') {
                 userFriendlyMsg = '⛔ <strong>هذا الحساب غير نشط حالياً.</strong><br>يرجى التواصل مع الدعم لمعرفة السبب.';
             } else if (errorCode === 'demo_session_expired') {
-                userFriendlyMsg = '⏰ انتهت صلاحية جلسة التجربة (5 دقائق).<br><a href="/demoRegister.html" style="color:#22559f; font-weight:bold; text-decoration:underline;">سجل تجربة جديدة</a>';
+                userFriendlyMsg = '⏰ انتهت صلاحية جلسة التجربة (5 دقائق).<br><a href="/demoRegister" style="color:#22559f; font-weight:bold; text-decoration:underline;">سجل تجربة جديدة</a>';
             } else if (errorCode === 'invalid_token' || errorCode === 'invalid_or_expired_token') {
                 userFriendlyMsg = `
                     ⚠️ <strong>هذا الرابط غير صالح أو منتهي الصلاحية</strong><br>
@@ -407,7 +407,7 @@ async function fetchTokenAndData() {
     } catch (err) {
         console.error('❌ خطأ في fetchTokenAndData:', err);
         if (id === 'KC-01007') {
-            showError('❌ خطأ في الإتصال بالخادم: ' + err.message + ' <br><a href="/demoRegister.html" style="color:#22559f; font-weight:bold; text-decoration:underline;">العودة للتسجيل التجريبي</a>');
+            showError('❌ خطأ في الإتصال بالخادم: ' + err.message + ' <br><a href="/demoRegister" style="color:#22559f; font-weight:bold; text-decoration:underline;">العودة للتسجيل التجريبي</a>');
             return;
         }
         showError('❌ خطأ في الإتصال بالخادم: ' + err.message);
@@ -663,7 +663,7 @@ function triggerSessionExpiry() {
 
     // 3. التوجيه القسري بعد 4 ثوانٍ (الفكرة الثانية)
     setTimeout(function() {
-        window.location.replace('/index.html?expired=true');
+        window.location.replace('/index?expired=true');
     }, 4000); // 4 ثوانٍ
 }
 

@@ -475,7 +475,7 @@ function checkMarketerSession() {
     const expiry = localStorage.getItem('marketer_session_expiry');
     
     if (!token || !expiry) {
-        window.location.href = '/marketer-login.html';
+        window.location.href = '/marketer-login';
         return null;
     }
 
@@ -489,7 +489,7 @@ function checkMarketerSession() {
             localStorage.removeItem('marketer_session_token');
             localStorage.removeItem('marketer_session_expiry');
         } catch (e) {}
-        window.location.href = '/marketer-login.html?reason=session_expired';
+        window.location.href = '/marketer-login?reason=session_expired';
         return null;
     }
 

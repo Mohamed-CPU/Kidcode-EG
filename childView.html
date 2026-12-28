@@ -186,7 +186,7 @@
         const footerPlaceholder = document.getElementById('footerPlaceholder');
         if (!footerPlaceholder) return;
 
-        fetch('/footer.html')
+        fetch('/footer')
             .then(response => {
                 if (!response.ok) throw new Error('HTTP ' + response.status);
                 return response.text();

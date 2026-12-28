@@ -87,7 +87,7 @@
     }
 
     // H-58: expose initHeader للصفحات التي تحمّل الهيدر ديناميكياً
-    // (faq.html, demoRegister.html, confirm-found.html, confirm-received.html)
+    // (faq, demoRegister, confirm-found, confirm-received)
     // - يعيد ضبط retryCount (يمنح 15 محاولة جديدة)
     // - no-op لو isInitialized=true (آمن للاستدعاء المتكرر)
     window.initHeader = function() {

@@ -724,7 +724,7 @@ function showInvalidRefModal(code) {
             '<h3>كود المسوق غير صحيح</h3>' +
             '<p>الكود <strong style="direction:ltr; display:inline-block;">' + escapeHtml(code) + '</strong> غير موجود في النظام أو تم حذفه.</p>' +
             '<p>يمكنك المتابعة والتسجيل بدون كود مسوق.</p>' +
-            '<a href="/reg.html" class="btn-ref-continue">' +
+            '<a href="/reg" class="btn-ref-continue">' +
                 '🔄 المتابعة بدون كود مسوق' +
             '</a>' +
         '</div>';

@@ -13,7 +13,7 @@
     const SESSION_KEY = 'family_session';
     const SESSION_CHILD_KEY = 'family_child_id';
     const SESSION_EXPIRY_KEY = 'family_session_expiry';
-    const REDIRECT_URL = '/family-dashboard.html#data';
+    const REDIRECT_URL = '/family-dashboard#data';
 
     // ============================================================
     //  ✅ فحص لو فيه session شغالة (مع expiry check)

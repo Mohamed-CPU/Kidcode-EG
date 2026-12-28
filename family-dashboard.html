@@ -1433,7 +1433,7 @@
     (function() {
         const footerPlaceholder = document.getElementById('footerPlaceholder');
         if (!footerPlaceholder) return;
-        fetch('/footer.html')
+        fetch('/footer')
             .then(r => r.text())
             .then(html => { footerPlaceholder.innerHTML = html; })
             .catch(err => console.warn('⚠️ فشل تحميل الفوتر:', err));
