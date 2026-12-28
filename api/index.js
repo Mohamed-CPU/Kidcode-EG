@@ -1443,14 +1443,19 @@ async function handleCleanup(req, res) {
     return res.status(405).json({ success: false, error: 'method_not_allowed' });
   }
 
+  // ✅ Vercel Cron (Pro plan) يرسل x-vercel-cron: 1 تلقائياً بدون secret
+  //    External cron (cron-job.org) يرسل x-cron-secret
+  const isVercelCron = req.headers['x-vercel-cron'] === '1';
   const secret = req.headers['x-cron-secret'] || '';
   const expected = process.env.CRON_SECRET;
 
-  if (!expected) {
-    return res.status(500).json({ success: false, error: 'server_misconfigured' });
-  }
-  if (secret !== expected) {
-    return res.status(401).json({ success: false, error: 'unauthorized' });
+  if (!isVercelCron) {
+    if (!expected) {
+      return res.status(500).json({ success: false, error: 'server_misconfigured' });
+    }
+    if (secret !== expected) {
+      return res.status(401).json({ success: false, error: 'unauthorized' });
+    }
   }
 
   try {
@@ -1489,6 +1494,14 @@ async function handleCleanup(req, res) {
         } catch (e) {
           console.warn('⚠️ [cleanup] marketer sessions cleanup failed:', e.message);
         }
+        // 🆕 نظّف جلسات الأدمن المنتهية
+        try {
+          const { cleanupExpiredSessions: cleanupAdminSessions } = await import('../lib/admin/sessions.js');
+          const adminCleanup = await cleanupAdminSessions();
+          result.adminSessions = adminCleanup;
+        } catch (e) {
+          console.warn('⚠️ [cleanup] admin sessions cleanup failed:', e.message);
+        }
         break;
 
       case 'marketerSessions':
@@ -1497,6 +1510,16 @@ async function handleCleanup(req, res) {
           result = await cleanupAllExpiredMarketerSessions();
         } catch (e) {
           console.error('❌ [cleanup] marketerSessions failed:', e.message);
+          result = { success: false, error: e.message };
+        }
+        break;
+
+      case 'adminSessions':
+        try {
+          const { cleanupExpiredSessions: cleanupAdminSessions } = await import('../lib/admin/sessions.js');
+          result = await cleanupAdminSessions();
+        } catch (e) {
+          console.error('❌ [cleanup] adminSessions failed:', e.message);
           result = { success: false, error: e.message };
         }
         break;
