@@ -109,10 +109,10 @@
     saveSession(data);
 
     if (data.user && data.user.mustChangePassword) {
-      window.location.href = '/admin/change-password-required.html';
+      window.location.href = '/admin/change-password-required';
       return;
     }
-    window.location.href = '/admin/dashboard.html';
+    window.location.href = '/admin/dashboard';
   }
 
   function init() {

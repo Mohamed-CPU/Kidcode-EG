@@ -1,5 +1,5 @@
 <!-- ================================================================
-     admin/navbar.html — السايدبار الموحد
+     admin/navbar — السايدبار الموحد
      يعتمد على Core + UI
      ================================================================ -->
 <aside class="admin-sidebar" id="adminSidebar">
@@ -18,7 +18,7 @@
 
     <div class="sidebar-nav-section">
       <div class="sidebar-nav-title">الرئيسية</div>
-      <a class="sidebar-nav-item" data-page="dashboard" href="/admin/dashboard.html">
+      <a class="sidebar-nav-item" data-page="dashboard" href="/admin/dashboard">
         <i class="fas fa-chart-pie"></i>
         <span>لوحة المعلومات</span>
       </a>
@@ -26,24 +26,24 @@
 
     <div class="sidebar-nav-section">
       <div class="sidebar-nav-title">البيانات</div>
-      <a class="sidebar-nav-item" data-page="children" data-perm="children.view" href="/admin/children.html">
+      <a class="sidebar-nav-item" data-page="children" data-perm="children.view" href="/admin/children">
         <i class="fas fa-child"></i>
         <span>الأطفال</span>
       </a>
-      <a class="sidebar-nav-item" data-page="marketers" data-perm="marketers.view" href="/admin/marketers.html">
+      <a class="sidebar-nav-item" data-page="marketers" data-perm="marketers.view" href="/admin/marketers">
         <i class="fas fa-users"></i>
         <span>المسوقون</span>
       </a>
-      <a class="sidebar-nav-item" data-page="withdrawals" data-perm="withdrawals.view" href="/admin/withdrawals.html">
+      <a class="sidebar-nav-item" data-page="withdrawals" data-perm="withdrawals.view" href="/admin/withdrawals">
         <i class="fas fa-wallet"></i>
         <span>طلبات السحب</span>
         <span class="sidebar-nav-badge hidden" id="withdrawalsBadge">0</span>
       </a>
-      <a class="sidebar-nav-item" data-page="newsletter" data-perm="newsletter.view" href="/admin/newsletter.html">
+      <a class="sidebar-nav-item" data-page="newsletter" data-perm="newsletter.view" href="/admin/newsletter">
         <i class="fas fa-bell"></i>
         <span>المشتركون</span>
       </a>
-      <a class="sidebar-nav-item" data-page="scan-logs" data-perm="scan_logs.view" href="/admin/scan-logs.html">
+      <a class="sidebar-nav-item" data-page="scan-logs" data-perm="scan_logs.view" href="/admin/scan-logs">
         <i class="fas fa-qrcode"></i>
         <span>سجل المسحات</span>
       </a>
@@ -51,11 +51,11 @@
 
     <div class="sidebar-nav-section">
       <div class="sidebar-nav-title">التواصل</div>
-      <a class="sidebar-nav-item" data-page="emails" data-perm="emails.send_individual" href="/admin/emails.html">
+      <a class="sidebar-nav-item" data-page="emails" data-perm="emails.send_individual" href="/admin/emails">
         <i class="fas fa-envelope"></i>
         <span>مركز البريد</span>
       </a>
-      <a class="sidebar-nav-item" data-page="reports" data-perm="reports.view" href="/admin/reports.html">
+      <a class="sidebar-nav-item" data-page="reports" data-perm="reports.view" href="/admin/reports">
         <i class="fas fa-exclamation-triangle"></i>
         <span>البلاغات</span>
         <span class="sidebar-nav-badge hidden" id="reportsBadge">0</span>
@@ -64,15 +64,15 @@
 
     <div class="sidebar-nav-section">
       <div class="sidebar-nav-title">الإدارة</div>
-      <a class="sidebar-nav-item" data-page="admins" data-perm="admins.view" href="/admin/admins.html">
+      <a class="sidebar-nav-item" data-page="admins" data-perm="admins.view" href="/admin/admins">
         <i class="fas fa-user-shield"></i>
         <span>المسؤولون</span>
       </a>
-      <a class="sidebar-nav-item" data-page="config" data-perm="config.view" href="/admin/config.html">
+      <a class="sidebar-nav-item" data-page="config" data-perm="config.view" href="/admin/config">
         <i class="fas fa-cog"></i>
         <span>الإعدادات</span>
       </a>
-      <a class="sidebar-nav-item" data-page="audit-log" data-perm="audit_log.view" href="/admin/audit-log.html">
+      <a class="sidebar-nav-item" data-page="audit-log" data-perm="audit_log.view" href="/admin/audit-log">
         <i class="fas fa-clipboard-list"></i>
         <span>سجل العمليات</span>
       </a>
@@ -89,7 +89,7 @@
         <div class="sidebar-user-role" id="sidebarUserRole">—</div>
       </div>
       <div class="sidebar-user-actions">
-        <a class="sidebar-user-btn" href="/admin/account.html" title="حسابي">
+        <a class="sidebar-user-btn" href="/admin/account" title="حسابي">
           <i class="fas fa-user-cog"></i>
         </a>
         <button class="sidebar-user-btn danger" id="sidebarLogoutBtn" title="تسجيل الخروج">

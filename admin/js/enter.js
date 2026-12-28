@@ -98,12 +98,12 @@
 
     // لو يجب تغيير كلمة السر أولاً
     if (data.user && data.user.mustChangePassword) {
-      window.location.href = '/admin/change-password-required.html';
+      window.location.href = '/admin/change-password-required';
       return;
     }
 
     // التوجيه للوحة
-    window.location.href = '/admin/dashboard.html';
+    window.location.href = '/admin/dashboard';
   }
 
   // ============================================================

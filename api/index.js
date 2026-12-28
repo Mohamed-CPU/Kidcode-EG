@@ -2419,7 +2419,7 @@ async function handleScanGateway(req, res) {
   const id = String(req.query.id || '').trim();
 
   if (!id) {
-    return res.redirect(302, '/childView.html?error=missing_id');
+    return res.redirect(302, '/childView.?error=missing_id');
   }
 
   // ✅ 1. فحص بيئة المسح (منع الكمبيوتر)
@@ -2428,7 +2428,7 @@ async function handleScanGateway(req, res) {
 
   if (!isMobile) {
     console.warn(`[Security] Desktop access blocked for child: ${id}`);
-    return res.redirect(302, `/childView.html?error=desktop_not_allowed`);
+    return res.redirect(302, `/childView.?error=desktop_not_allowed`);
   }
 
   try {
@@ -2436,12 +2436,12 @@ async function handleScanGateway(req, res) {
     const result = await createOneTimeToken({ childID: id, faceImage: null });
 
     if (result.success) {
-      return res.redirect(302, `/childView.html?id=${encodeURIComponent(id)}&tempToken=${encodeURIComponent(result.token)}`);
+      return res.redirect(302, `/childView.?id=${encodeURIComponent(id)}&tempToken=${encodeURIComponent(result.token)}`);
     } else {
-      return res.redirect(302, `/childView.html?id=${encodeURIComponent(id)}&error=${encodeURIComponent(result.code || 'token_failed')}`);
+      return res.redirect(302, `/childView.?id=${encodeURIComponent(id)}&error=${encodeURIComponent(result.code || 'token_failed')}`);
     }
   } catch (error) {
     console.error('[handleScanGateway]', error);
-    return res.redirect(302, `/childView.html?id=${encodeURIComponent(id)}&error=server_error`);
+    return res.redirect(302, `/childView.?id=${encodeURIComponent(id)}&error=server_error`);
   }
 }

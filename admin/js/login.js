@@ -34,7 +34,7 @@
         if (window.Core.hasSession()) {
           const verify = await window.Core.verifySession();
           if (verify.valid) {
-            window.location.href = '/admin/dashboard.html';
+            window.location.href = '/admin/dashboard';
             return;
           } else {
             window.Core.clearSession();
@@ -93,11 +93,11 @@
       if (result.success) {
         // ✅ إذا كان يجب تغيير كلمة السر → صفحة مخصصة
         if (result.user && result.user.mustChangePassword) {
-          window.location.href = '/admin/change-password-required.html';
+          window.location.href = '/admin/change-password-required';
           return;
         }
         // إذا كان هناك تعارض — نوجّه للوحة المعلومات (سيظهر الـ freeze overlay)
-        window.location.href = '/admin/dashboard.html';
+        window.location.href = '/admin/dashboard';
         return;
       }
     } catch (err) {

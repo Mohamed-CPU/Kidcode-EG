@@ -18,7 +18,7 @@
     if (!placeholder) return;
 
     try {
-      const response = await fetch('/admin/navbar.html', { cache: 'no-store' });
+      const response = await fetch('/admin/navbar', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP ' + response.status);
       const html = await response.text();
       placeholder.innerHTML = html;

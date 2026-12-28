@@ -333,7 +333,7 @@
   function redirectToLogin(reason) {
     stopPolling();
     reason = reason || 'session_expired';
-    if (window.location.pathname !== '/admin/' && window.location.pathname !== '/admin/index.html') {
+    if (window.location.pathname !== '/admin/' && window.location.pathname !== '/admin/index') {
       window.location.href = '/admin/?reason=' + encodeURIComponent(reason);
     }
   }
@@ -399,8 +399,8 @@
   // ============================================================
   function redirectToPasswordChange() {
     stopPolling();
-    if (!window.location.pathname.endsWith('change-password-required.html')) {
-      window.location.href = '/admin/change-password-required.html';
+    if (!window.location.pathname.endsWith('change-password-required')) {
+      window.location.href = '/admin/change-password-required';
     }
   }
 
