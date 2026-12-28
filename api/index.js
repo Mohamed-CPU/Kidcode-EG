@@ -2436,12 +2436,12 @@ async function handleScanGateway(req, res) {
     const result = await createOneTimeToken({ childID: id, faceImage: null });
 
     if (result.success) {
-      return res.redirect(302, `/childView.?id=${encodeURIComponent(id)}&tempToken=${encodeURIComponent(result.token)}`);
+      return res.redirect(302, `/childView?id=${encodeURIComponent(id)}&tempToken=${encodeURIComponent(result.token)}`);
     } else {
-      return res.redirect(302, `/childView.?id=${encodeURIComponent(id)}&error=${encodeURIComponent(result.code || 'token_failed')}`);
+      return res.redirect(302, `/childView?id=${encodeURIComponent(id)}&error=${encodeURIComponent(result.code || 'token_failed')}`);
     }
   } catch (error) {
     console.error('[handleScanGateway]', error);
-    return res.redirect(302, `/childView.?id=${encodeURIComponent(id)}&error=server_error`);
+    return res.redirect(302, `/childView?id=${encodeURIComponent(id)}&error=server_error`);
   }
 }
