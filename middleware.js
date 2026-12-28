@@ -324,8 +324,9 @@ export default async function middleware(request) {
   const url = new URL(request.url);
   const path = url.pathname;
 
-  // ✅ Skip all middleware logic for internal OG fetch (prevent recursion)
-  if (request.headers.get('x-og-internal') === '1') {
+  // ✅ Skip middleware ONLY for internal OG fetch on public pages
+  //    (NOT for /admin/* or /api — prevents bypass)
+  if (request.headers.get('x-og-internal') === '1' && OG_MAP[path]) {
     return undefined;
   }
 

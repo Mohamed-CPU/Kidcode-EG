@@ -29,6 +29,12 @@
       ]
     },
     {
+      "source": "/(header|footer)\\.html",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive, nosnippet" }
+      ]
+    },
+    {
       "source": "/(family-dashboard|marketer-dashboard|dashboard|childView|child-view|payment-success|confirm-found|confirm-received)(\\.html)?",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive, nosnippet" }
@@ -58,6 +64,7 @@
     { "source": "/reg", "destination": "/reg.html" },
     { "source": "/demo-register", "destination": "/demoRegister.html" },
     { "source": "/child-view", "destination": "/childView.html" },
+    { "source": "/childView", "destination": "/childView.html" },
     { "source": "/redirect", "destination": "/redirect.html" },
     { "source": "/confirm-found", "destination": "/confirm-found.html" },
     { "source": "/confirm-received", "destination": "/confirm-received.html" },

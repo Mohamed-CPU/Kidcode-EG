@@ -1,19 +1,18 @@
 # ============================================================
 #  robots.txt - إرشادات الزحف لمحركات البحث
 #  الموقع: KidCode-eg
-#  تاريخ التحديث: 2026-11-07
-# ============================================================
-
-# ============================================================
-#  robots.txt - إرشادات الزحف لمحركات البحث
-#  الموقع: KidCode-eg
+#  تاريخ التحديث: 2026-12-28 (بعد clean URLs migration)
 # ============================================================
 
 User-agent: *
 
 Allow: /
 
-# Prefix match — يغطي الرابطين: /page و /page.html
+# ─────────────────────────────────────────────────────────────
+#  قاعدة: Prefix match — Disallow: /page يغطي:
+#    /page, /page.html, /page?query, /page-something
+#  → الروابط .html القديمة (308 → clean) محمية تلقائياً
+# ─────────────────────────────────────────────────────────────
 
 # === Dashboards (تتطلب مصادقة) ===
 Disallow: /family-dashboard
@@ -43,6 +42,15 @@ Disallow: /marketer-reset-password
 Disallow: /redirect
 Disallow: /s/
 
+# === HTML Partials — يجب عدم فهرستها (تُحمَّل عبر fetch() من JS) ===
+#    - /header  → header.html (partial, بدون <html> كامل)
+#    - /footer  → footer.html (partial)
+#    - لو فُهرست، تظهر كـ "Thin Content" أو Soft 404 في Search Console
+Disallow: /header
+Disallow: /footer
+
 # === Admin & API — غير مذكورة عمداً (X-Robots-Tag header في vercel.json) ===
+#  السبب: crawler يجب أن يستطيع الزحف لرؤية noindex header (Google guideline)
+#  لو أضفنا Disallow هنا، لن يُرى X-Robots-Tag → قد يظهر URLs في SERP بدون محتوى
 
 Sitemap: https://www.kidcode-eg.com/sitemap.xml
