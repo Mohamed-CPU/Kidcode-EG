@@ -222,7 +222,7 @@
                 <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--primary-color); margin-top: 16px;">2. الرابط التسويقي الخاص</h3>
                 <p>
                     يُمنح كل مسوق <strong>رابطاً تسويقياً فريداً</strong> من لوحة تحكم المسوقين، بالصيغة التالية:
-                    <code style="background:#F1F5F9; padding:2px 8px; border-radius:6px; font-family:monospace; direction:ltr; display:inline-block;">https://www.kidcode-eg.com/reg.html?ref=MAXXXX</code>
+                    <code style="background:#F1F5F9; padding:2px 8px; border-radius:6px; font-family:monospace; direction:ltr; display:inline-block;">https://www.kidcode-eg.com/reg?ref=MAXXXX</code>
                 </p>
                 <ul style="list-style: none; padding: 0; margin: 8px 0;">
                     <li style="padding: 4px 0 4px 30px; position: relative;">• عند فتح هذا الرابط، يُملأ حقل كود المسوق <strong>تلقائياً وإلزامياً</strong> في صفحة التسجيل، دون حاجة لشرح آلية الإدخال للعميل.</li>
@@ -334,7 +334,7 @@
 <script src="js/header.js"></script>
 <script>
     // تحميل الهيدر من ملف خارجي
-    fetch('/header.html')
+    fetch('/header')
         .then(response => response.text())
         .then(data => {
             document.getElementById('headerPlaceholder').innerHTML = data;
@@ -352,7 +352,7 @@
         const footerPlaceholder = document.getElementById('footerPlaceholder');
         if (!footerPlaceholder) return;
 
-        fetch('/footer.html')
+        fetch('/footer')
             .then(response => {
                 if (!response.ok) throw new Error('HTTP ' + response.status);
                 return response.text();

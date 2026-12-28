@@ -50,7 +50,7 @@
                 <label>
                     <input type="checkbox" id="agreeCheckbox">
                     <span>
-                        ✔️ أوافق على <a href="privacy-policy.html" target="_blank">سياسة الخصوصية</a> و <a href="terms-and-conditions.html" target="_blank">الشروط والأحكام</a>
+                        ✔️ أوافق على <a href="/privacy-policy"" target="_blank">سياسة الخصوصية</a> و <a href="/terms-and-conditions" target="_blank">الشروط والأحكام</a>
                     </span>
                 </label>
 
@@ -89,7 +89,7 @@
 <script src="/js/header.js"></script>
 <script>
     // تحميل الهيدر من ملف خارجي
-    fetch('/header.html')
+    fetch('/header')
         .then(response => response.text())
         .then(data => {
             document.getElementById('headerPlaceholder').innerHTML = data;
@@ -217,7 +217,7 @@
 
         // ===== التوجيه لصفحة الطفل =====
         function goToChildView(token) {
-            const targetUrl = '/childView.html?id=' + encodeURIComponent(childId.trim())
+            const targetUrl = '/childView?id=' + encodeURIComponent(childId.trim())
                             + '&tempToken=' + encodeURIComponent(token);
             console.log('🔗 التوجيه إلى:', targetUrl);
             try { window.top.location.replace(targetUrl); return; } catch (e) {}
@@ -332,7 +332,7 @@
 
         } // ← إغلاق setupNormalFlow
 
-        console.log('✅ redirect.html جاهز');
+        console.log('✅ redirect جاهز');
     })();
 </script>
 
@@ -342,7 +342,7 @@
         const footerPlaceholder = document.getElementById('footerPlaceholder');
         if (!footerPlaceholder) return;
 
-        fetch('/footer.html')
+        fetch('/footer')
             .then(response => {
                 if (!response.ok) throw new Error('HTTP ' + response.status);
                 return response.text();

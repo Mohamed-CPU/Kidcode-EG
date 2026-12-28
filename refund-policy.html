@@ -257,7 +257,7 @@
     (function() {
         const headerPlaceholder = document.getElementById('headerPlaceholder');
         if (headerPlaceholder) {
-            fetch('/header.html')
+            fetch('/header')
                 .then(response => response.text())
                 .then(data => {
                     headerPlaceholder.innerHTML = data;
@@ -271,7 +271,7 @@
         // ===== تحميل الفوتر =====
         const footerPlaceholder = document.getElementById('footerPlaceholder');
         if (footerPlaceholder) {
-            fetch('/footer.html')
+            fetch('/footer')
                 .then(response => response.text())
                 .then(html => { footerPlaceholder.innerHTML = html; })
                 .catch(err => console.warn('⚠️ فشل تحميل الفوتر:', err));

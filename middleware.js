@@ -13,9 +13,13 @@ const CACHE_TTL_MS = 5 * 1000;
 
 // مسارات مسموحة بدون Cookie
 const PUBLIC_ADMIN_PAGES = [
+  '/admin',
   '/admin/',
+  '/admin/index',
   '/admin/index.html',
+  '/admin/enter',
   '/admin/enter.html',
+  '/admin/emergency-unlock',
   '/admin/emergency-unlock.html'
 ];
 
@@ -170,12 +174,12 @@ async function handleOGInjection(request, path) {
   if (!og) return undefined;
 
   const origin = new URL(request.url).origin;
-  const actualFile = CLEAN_TO_FILE_MAP[path] || path;
-  const htmlUrl = origin + actualFile;
+  // ✅ Use clean URL (cleanUrls will serve the .html file)
+  const htmlUrl = origin + path;
 
   // Cache hit?
   const now = Date.now();
-  const cached = ogHtmlCache.get(htmlUrl);
+  const cached = ogHtmlCache.get(path);
   if (cached && (now - cached.ts) < OG_CACHE_TTL_MS) {
     return new Response(
       injectOGTags(cached.html, og, request.url),
@@ -189,13 +193,16 @@ async function handleOGInjection(request, path) {
     );
   }
 
-  // Fetch actual .html (not in matcher → no recursion)
+  // Fetch clean URL with skip header (prevents middleware recursion)
   try {
-    const res = await fetch(htmlUrl, { cache: 'no-store' });
+    const res = await fetch(htmlUrl, {
+      cache: 'no-store',
+      headers: { 'x-og-internal': '1' }
+    });
     if (!res.ok) return undefined;
 
     const html = await res.text();
-    ogHtmlCache.set(htmlUrl, { html: html, ts: now });
+    ogHtmlCache.set(path, { html: html, ts: now });
 
     return new Response(
       injectOGTags(html, og, request.url),
@@ -317,6 +324,11 @@ export default async function middleware(request) {
   const url = new URL(request.url);
   const path = url.pathname;
 
+  // ✅ Skip all middleware logic for internal OG fetch (prevent recursion)
+  if (request.headers.get('x-og-internal') === '1') {
+    return undefined;
+  }
+
   // ─── 0. H-11: OG injection (public pages) ───
   if (OG_MAP[path]) {
     const ogRes = await handleOGInjection(request, path);
@@ -331,7 +343,9 @@ export default async function middleware(request) {
   if (path.startsWith('/admin/js/')) return undefined;
 
   // ─── 2. Emergency unlock دايماً مسموح (لا يحتاج بوابة مفتوحة) ───
-  if (path === '/admin/emergency-unlock.html') return undefined;
+  if (path === '/admin/emergency-unlock.html' || path === '/admin/emergency-unlock') {
+    return undefined;
+  }
 
   // ─── 3. البوابة مقفولة → 404 لكل المسارات المحمية ───
   const panelOpen = await isPanelOpen();
@@ -347,7 +361,7 @@ export default async function middleware(request) {
     //   - صفحة enter → تحتاج بوابة مفتوحة
 
     // 4أ. صفحة enter → تحتاج بوابة مفتوحة
-    if (path === '/admin/enter.html') {
+    if (path === '/admin/enter.html' || path === '/admin/enter') {
       if (!panelOpen) return notFound();
       return undefined;
     }

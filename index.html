@@ -122,7 +122,7 @@
             <div class="services-grid">
 
                 <!-- 1. تسجيل طفل جديد (برتقالي ناري + نبض) -->
-                <a href="reg.html" class="service-card pulse-card" style="background: linear-gradient(145deg, #FF6B35, #E0552A);">
+                <a href="/reg" class="service-card pulse-card" style="background: linear-gradient(145deg, #FF6B35, #E0552A);">
                     <div class="service-icon"><i class="fas fa-child"></i></div>
                     <h3>سجّل طفلك</h3>
                     <p>أنشئ رمز QR خاص لطفلك واحميه الآن</p>
@@ -130,7 +130,7 @@
                 </a>
 
                 <!-- 2. جرب الخدمة مجانًا (سماوي فيروزي + وميض) -->
-                <a href="demoRegister.html" class="service-card shine-card" style="background: linear-gradient(145deg, #00C9FF, #5EE4A8); color: #1a1a2e;">
+                <a href="/demoRegister" class="service-card shine-card" style="background: linear-gradient(145deg, #00C9FF, #5EE4A8); color: #1a1a2e;">
                     <div class="service-icon"><i class="fas fa-rocket"></i></div>
                     <h3 style="color: #1a1a2e;">جرب الخدمة مجانًا</h3>
                     <p style="color: #1a1a2e;">تجربة الخدمة مجانًا</p>
@@ -138,7 +138,7 @@
                 </a>
 
                 <!-- 3. لوحة تحكم الأسرة (ذهبي/برتقالي) -->
-                <a href="dashboard.html" class="service-card" style="background: linear-gradient(145deg, #F4A261, #E07C3E);">
+                <a href="/dashboard" class="service-card" style="background: linear-gradient(145deg, #F4A261, #E07C3E);">
                     <div class="service-icon"><i class="fas fa-users"></i></div>
                     <h3>لوحة تحكم الأسرة</h3>
                     <p>تحديث بيانات طفلك والإبلاغ عنه في حالة فقده ومتابعة نشاط رمز QR</p>
@@ -146,7 +146,7 @@
                 </a>
 
                 <!-- 4. لوحة المسوقين (بنفسجي) -->
-                <a href="marketer-login.html" class="service-card" style="background: linear-gradient(145deg, #6C3483, #4A235A);">
+                <a href="/marketer-login" class="service-card" style="background: linear-gradient(145deg, #6C3483, #4A235A);">
                     <div class="service-icon"><i class="fas fa-chart-line"></i></div>
                     <h3>لوحة المسوقين</h3>
                     <p>تتبع عمولاتك وأرباحك من التسويق</p>
@@ -154,7 +154,7 @@
                 </a>
 
                 <!-- 5. تسجيل مسوق جديد (أخضر زمردي) -->
-                <a href="marketer-register.html" class="service-card" style="background: linear-gradient(145deg, #2ECC71, #27AE60);">
+                <a href="/marketer-register" class="service-card" style="background: linear-gradient(145deg, #2ECC71, #27AE60);">
                     <div class="service-icon"><i class="fas fa-user-plus"></i></div>
                     <h3>سجل كمسوق</h3>
                     <p>احصل على كود خاص وابدأ في كسب العمولات</p>
@@ -162,7 +162,7 @@
                 </a>
 
                 <!-- 6. الأسئلة الشائعة (أزرق) -->
-                <a href="faq.html" class="service-card" style="background: linear-gradient(145deg, #3498DB, #2980B9);">
+                <a href="/faq" class="service-card" style="background: linear-gradient(145deg, #3498DB, #2980B9);">
                     <div class="service-icon"><i class="fas fa-question-circle"></i></div>
                     <h3>الأسئلة الشائعة</h3>
                     <p>إجابات على كل استفساراتك حول النظام</p>
@@ -498,7 +498,7 @@
 <script src="js/header.js"></script>
 <script>
     // تحميل الهيدر من ملف خارجي
-    fetch('/header.html')
+    fetch('/header')
         .then(response => response.text())
         .then(data => {
             document.getElementById('headerPlaceholder').innerHTML = data;
@@ -517,7 +517,7 @@
         const footerPlaceholder = document.getElementById('footerPlaceholder');
         if (!footerPlaceholder) return;
 
-        fetch('/footer.html')
+        fetch('/footer')
             .then(response => {
                 if (!response.ok) throw new Error('HTTP ' + response.status);
                 return response.text();

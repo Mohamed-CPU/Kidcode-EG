@@ -191,7 +191,7 @@
 <script src="js/header.js"></script>
 <script>
     // تحميل الهيدر من ملف خارجي
-    fetch('/header.html')
+    fetch('/header')
         .then(response => response.text())
         .then(data => {
             document.getElementById('headerPlaceholder').innerHTML = data;
@@ -208,7 +208,7 @@
         const footerPlaceholder = document.getElementById('footerPlaceholder');
         if (!footerPlaceholder) return;
 
-        fetch('/footer.html')
+        fetch('/footer')
             .then(response => response.text())
             .then(html => { footerPlaceholder.innerHTML = html; })
             .catch(err => console.warn('⚠️ فشل تحميل الفوتر:', err));
