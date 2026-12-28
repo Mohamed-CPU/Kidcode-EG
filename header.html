@@ -137,4 +137,31 @@
             height: 36px;
         }
     }
+
+    /* ============================================================
+       🎯 Active Nav Item — الصفحة النشطة حالياً
+       - يُميَّز بتدرج لوني (primary brand)
+       - يظل نشط عند hover/focus (لا يختفي)
+       - التباين مضمون للوضوح
+       ============================================================ */
+    .unified-header .nav-list a.active,
+    .unified-header .nav-list a.active:hover,
+    .unified-header .nav-list a.active:focus,
+    .unified-header .nav-list a.active:visited {
+        background: linear-gradient(135deg, #22559F 0%, #1A437C 100%);
+        color: #ffffff !important;
+        font-weight: 900;
+        box-shadow: 0 4px 14px rgba(34, 85, 159, 0.45),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        border-right: 4px solid #FFC107;
+        padding-right: 12px;
+        transform: translateX(-2px);
+    }
+
+    .unified-header .nav-list a.active i,
+    .unified-header .nav-list a.active:hover i {
+        color: #ffffff !important;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        transform: scale(1.08);
+    }
 </style>

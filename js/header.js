@@ -13,6 +13,41 @@
     const MAX_RETRIES = 15; // حد أقصى 15 محاولة (كل 100 مللي = 1.5 ثانية)
     let isInitialized = false;
 
+    // ============================================================
+    //  🎯 highlightActiveNav — إبراز رابط الصفحة الحالية
+    //  - يقرأ window.location.pathname (بدون query/hash)
+    //  - يطابق مع href في .nav-list
+    //  - يدعم aliases (kebab↔camel) عبر vercel rewrites
+    // ============================================================
+    function highlightActiveNav() {
+        // 1. احصل على المسار الحالي وحذف الـ trailing slashes
+        let path = window.location.pathname || '/';
+        path = path.replace(/\/+$/, '') || '/';
+
+        // 2. Aliases — روابط kebab-case تعيد routing إلى camelCase
+        //    مثال: /demo-register → demoRegister.html
+        const aliases = {
+            '/demo-register': '/demoRegister',
+            '/child-view':    '/childView',
+        };
+        const normalizedPath = aliases[path] || path;
+
+        // 3. طابق مع روابط القائمة
+        const navLinks = document.querySelectorAll('.nav-list a[href]');
+        navLinks.forEach(function(link) {
+            const href = String(link.getAttribute('href') || '').trim();
+            if (!href) return;
+
+            // تطبيع الـ href (إزالة trailing slash)
+            const normalizedHref = href.replace(/\/+$/, '') || '/';
+
+            if (normalizedHref === normalizedPath) {
+                link.classList.add('active');
+                link.setAttribute('aria-current', 'page');
+            }
+        });
+    }
+
     // دالة التهيئة الرئيسية
     function initHeader() {
         // منع التهيئة أكثر من مرة
@@ -41,6 +76,9 @@
         // إذا وصلنا هنا، جميع العناصر موجودة
         isInitialized = true;
         console.log('✅ عناصر الهيدر موجودة، جاري ربط الأحداث...');
+
+        // 🎯 إبراز رابط الصفحة النشطة (يجب أن يكون قبل bindEvents)
+        highlightActiveNav();
 
         // دالة فتح/إغلاق القائمة
         function toggleMenu() {
