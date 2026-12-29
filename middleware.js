@@ -75,7 +75,7 @@ const OG_MAP = {
     description: 'سجل طفلك الآن واحصل على رمز QR خاص به لحمايته في حالة فقدانه.',
     type: 'website'
   },
-  '/demo-register': {
+  '/demoRegister': {
     title: 'جرب الخدمة مجاناً - KidCode-EG',
     description: 'جرب خدمة KidCode-EG مجاناً قبل الاشتراك — شاهد كيف يحمي رمز QR طفلك.',
     type: 'website'
@@ -110,7 +110,7 @@ const CLEAN_TO_FILE_MAP = {
   '/faq': '/faq.html',
   '/how-it-works': '/how-it-works.html',
   '/reg': '/reg.html',
-  '/demo-register': '/demoRegister.html',
+  '/demoRegister': '/demoRegister.html',
   '/privacy-policy': '/privacy-policy.html',
   '/terms-and-conditions': '/terms-and-conditions.html',
   '/refund-policy': '/refund-policy.html',
@@ -471,7 +471,7 @@ export const config = {
     '/faq',
     '/how-it-works',
     '/reg',
-    '/demo-register',
+    '/demoRegister',
     '/privacy-policy',
     '/terms-and-conditions',
     '/refund-policy',

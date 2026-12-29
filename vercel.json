@@ -62,7 +62,7 @@
     { "source": "/about", "destination": "/about.html" },
     { "source": "/contact", "destination": "/contact.html" },
     { "source": "/reg", "destination": "/reg.html" },
-    { "source": "/demo-register", "destination": "/demoRegister.html" },
+    { "source": "/demoRegister", "destination": "/demoRegister.html" },
     { "source": "/child-view", "destination": "/childView.html" },
     { "source": "/childView", "destination": "/childView.html" },
     { "source": "/redirect", "destination": "/redirect.html" },
