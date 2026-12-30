@@ -1916,8 +1916,36 @@ async function handleCreatePaymobIntention(req, res) {
   }
 
   const body = req.body || {};
-  const childID = String(body.childID || '').trim().toUpperCase();
-  const plan = String(body.plan || '').trim();
+  let childID = String(body.childID || '').trim().toUpperCase();
+  let plan = String(body.plan || '').trim();
+
+  // ✅ #07 privacy: دعم token مشفر (من الإيميل) — childID + plan مش ظاهرين في URL
+  const token = String(body.t || body.token || '').trim();
+  if (token) {
+    const { verifyPaymentToken } = await import('../lib/payment-token.js');
+    const verified = verifyPaymentToken(token);
+
+    if (!verified.valid) {
+      const reason = verified.reason || 'invalid';
+      const msg =
+        reason === 'expired'
+          ? 'انتهت صلاحية رابط الدفع. يرجى فتح الرابط من الإيميل مرة أخرى أو تسجيل الدخول من لوحة الأسرة.'
+          : reason === 'missing_secret'
+            ? 'خدمة الدفع غير متاحة حالياً. يرجى التواصل مع الدعم.'
+            : 'رابط الدفع غير صالح. يرجى فتح الرابط من الإيميل مرة أخرى.';
+
+      return res.status(400).json({
+        success: false,
+        error: 'invalid_payment_token',
+        reason: reason,
+        message: msg
+      });
+    }
+
+    // استخدم القيم من الـ token (trusted) — نتجاهل أي childID/plan في الـ body
+    childID = verified.childID;
+    plan = verified.plan;
+  }
 
   if (!childID || !plan) {
     return res.status(400).json({ success: false, error: 'missing_params', message: 'بيانات ناقصة' });
