@@ -25,9 +25,8 @@
         path = path.replace(/\/+$/, '') || '/';
 
         // 2. Aliases — روابط kebab-case تعيد routing إلى camelCase
-        //    مثال: /demo-register → demoRegister.html
+        //    مثال: /demoRegister → demoRegister.html
         const aliases = {
-            '/demo-register': '/demoRegister',
             '/child-view':    '/childView',
         };
         const normalizedPath = aliases[path] || path;

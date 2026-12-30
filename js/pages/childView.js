@@ -87,7 +87,8 @@ function clearTickState(childID) {
 function getUrlParams() {
     const params = new URLSearchParams(window.location.search);
     const id = params.get('id') || '';
-    let tempToken = params.get('tempToken') || '';
+    // 🆕 #06: t = token-only flow (new QR, no id in URL)
+    let tempToken = params.get('tempToken') || params.get('t') || '';
     let demoToke = params.get('demo') || '';
 
     // إذا لم يوجد في الرابط، نبحث عنه في الجلسة (بعد التحديث)
@@ -95,6 +96,11 @@ function getUrlParams() {
         try {
             if (!tempToken) tempToken = sessionStorage.getItem('kc_token_' + id) || '';
             if (!demoToke) demoToke = sessionStorage.getItem('kc_demo_' + id) || '';
+        } catch (e) {}
+    } else {
+        // 🆕 NEW FLOW (no id) — token under fixed key
+        try {
+            if (!tempToken) tempToken = sessionStorage.getItem('kc_token_current') || '';
         } catch (e) {}
     }
 
@@ -105,10 +111,13 @@ function sanitizeUrl() {
     const urlParams = new URLSearchParams(window.location.search);
     const id = urlParams.get('id') || '';
     const tempToken = urlParams.get('tempToken');
+    const tParam = urlParams.get('t');
     const demoToke = urlParams.get('demo');
+    const effectiveToken = tempToken || tParam;
     let changed = false;
 
     if (id) {
+        // ✅ LEGACY FLOW (id present) — كما هو
         if (tempToken) {
             try { sessionStorage.setItem('kc_token_' + id, tempToken); } catch (e) {}
             urlParams.delete('tempToken');
@@ -119,6 +128,12 @@ function sanitizeUrl() {
             urlParams.delete('demo');
             changed = true;
         }
+    } else if (effectiveToken) {
+        // 🆕 NEW FLOW (no id) — token under fixed key
+        try { sessionStorage.setItem('kc_token_current', effectiveToken); } catch (e) {}
+        urlParams.delete('tempToken');
+        urlParams.delete('t');
+        changed = true;
     }
 
     if (changed) {
@@ -144,6 +159,9 @@ async function fetchTokenAndData() {
         else if (urlError === 'account_pending') msg = 'الحساب قيد التفعيل.';
         else if (urlError === 'account_deleted') msg = 'هذا الحساب تم حذفه.';
         else if (urlError === 'missing_id') msg = 'رابط غير صحيح.';
+        // 🆕 #06: new error codes
+        else if (urlError === 'invalid_qr') msg = 'رمز QR غير صالح. يرجى مسح الكارت مرة أخرى.';
+        else if (urlError === 'proof_of_possession_required') msg = 'يرجى مسح رمز QR الأصلي من الكارت.';
         else if (urlError === 'desktop_not_allowed') {
             msg = `
                 <div style="text-align:center;">
@@ -201,10 +219,12 @@ async function fetchTokenAndData() {
         }
     }
 
-    if (!id) {
-        showError('❌ الرابط غير صحيح، يرجى مسح رمز QR مرة أخرى.');
-        return;
-    }
+        // ✅ Vercel مباشر (بدون GAS)
+        // 🆕 #06: نبني URL شرطياً — لا نرسل id إذا فارغاً
+        let url = '/api?action=child';
+        if (finalId)  url += '&id=' + encodeURIComponent(finalId);
+        if (finalToken) url += '&tempToken=' + encodeURIComponent(finalToken);
+        if (demoToke) url += '&demo=' + encodeURIComponent(demoToke);
 
     // ✅ فرض بيئة المسح (Mobile Gatekeeper) حتى لو دخل المستخدم مباشرة
     if (!tempToken && id !== 'KC-01007') {
@@ -239,14 +259,11 @@ async function fetchTokenAndData() {
         let finalToken = tempToken;
         const finalId = id;
 
-        // ✅ Vercel مباشر (بدون GAS)
-        let url = '/api?action=child&id=' + encodeURIComponent(finalId);
-        if (finalToken) {
-            url += '&tempToken=' + encodeURIComponent(finalToken);
-        }
-        if (demoToke) {
-            url += '&demo=' + encodeURIComponent(demoToke);
-        }
+    // 🆕 #06: id قد يكون null (new flow) — token يكفي
+    if (!id && !tempToken) {
+        showError('❌ الرابط غير صحيح، يرجى مسح رمز QR مرة أخرى.');
+        return;
+    }
 
         console.log('📤 جلب البيانات من:', url);
         const dataRes = await fetch(url, { cache: 'no-store' });

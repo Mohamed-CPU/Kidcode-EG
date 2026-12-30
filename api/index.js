@@ -459,12 +459,16 @@ async function handleChild(req, res) {
     return res.status(405).json({ success: false, error: 'method_not_allowed' });
   }
 
-  const { id, tempToken, demo } = req.query;
-  if (!id) return res.status(400).json({ success: false, error: 'missing_id' });
+  // 🆕 #06: t (token-only) أو id+tempToken (legacy)
+  const { id, tempToken, t, demo } = req.query;
+  const finalToken = tempToken || t || '';
+  if (!id && !finalToken && !demo) {
+    return res.status(400).json({ success: false, error: 'missing_id' });
+  }
 
   try {
     const { getChildData } = await import('../lib/db/children.js');
-    const result = await getChildData({ id, tempToken, demo });
+    const result = await getChildData({ id, tempToken: finalToken, demo });
     return res.status(200).json(result);
 
   } catch (error) {
@@ -2416,9 +2420,10 @@ async function handlePaymobDiagnostics(req, res) {
 //  تولد توكن مؤقت وتوجه المستخدم لصفحة الطفل
 // ============================================================
 async function handleScanGateway(req, res) {
-  const id = String(req.query.id || '').trim();
+  const secret = String(req.query.s  || '').trim();
+  const id     = String(req.query.id || '').trim();
 
-  if (!id) {
+  if (!secret && !id) {
     return res.redirect(302, '/childView?error=missing_id');
   }
 
@@ -2427,21 +2432,39 @@ async function handleScanGateway(req, res) {
   const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
 
   if (!isMobile) {
-    console.warn(`[Security] Desktop access blocked for child: ${id}`);
+    console.warn(`[Security] Desktop access blocked`);
     return res.redirect(302, `/childView?error=desktop_not_allowed`);
   }
 
   try {
     const { createOneTimeToken } = await import('../lib/db/tokens.js');
-    const result = await createOneTimeToken({ childID: id, faceImage: null });
+    // 🆕 #06: prefer secret (new flow) over id (legacy)
+    const tokenParams = secret
+      ? { secret, faceImage: null }
+      : { childID: id, faceImage: null };
+    const result = await createOneTimeToken(tokenParams);
 
     if (result.success) {
-      return res.redirect(302, `/childView?id=${encodeURIComponent(id)}&tempToken=${encodeURIComponent(result.token)}`);
-    } else {
-      return res.redirect(302, `/childView?id=${encodeURIComponent(id)}&error=${encodeURIComponent(result.code || 'token_failed')}`);
+      // 🆕 #06: NEW FLOW — token only (no id, no tempToken)
+      //      childView.js يفهم ?t= ويشتغل
+      if (secret) {
+        return res.redirect(302, `/childView?t=${encodeURIComponent(result.token)}`);
+      }
+      // ✅ LEGACY FLOW (11 GAS children + any old cards) — URL كما هو
+      return res.redirect(302,
+        `/childView?id=${encodeURIComponent(id)}&tempToken=${encodeURIComponent(result.token)}`
+      );
     }
+
+    // Error handling — لا نُسرّب id في URL الخطأ للمسار الجديد
+    const errCode = encodeURIComponent(result.code || 'token_failed');
+    if (secret) {
+      return res.redirect(302, `/childView?error=${errCode}`);
+    }
+    return res.redirect(302, `/childView?id=${encodeURIComponent(id)}&error=${errCode}`);
+
   } catch (error) {
     console.error('[handleScanGateway]', error);
-    return res.redirect(302, `/childView?id=${encodeURIComponent(id)}&error=server_error`);
+    return res.redirect(302, `/childView?error=server_error`);
   }
 }
