@@ -219,12 +219,11 @@ async function fetchTokenAndData() {
         }
     }
 
-        // ✅ Vercel مباشر (بدون GAS)
-        // 🆕 #06: نبني URL شرطياً — لا نرسل id إذا فارغاً
-        let url = '/api?action=child';
-        if (finalId)  url += '&id=' + encodeURIComponent(finalId);
-        if (finalToken) url += '&tempToken=' + encodeURIComponent(finalToken);
-        if (demoToke) url += '&demo=' + encodeURIComponent(demoToke);
+    // 🆕 #06: id قد يكون null (new flow) — token يكفي
+    if (!id && !tempToken) {
+        showError('❌ الرابط غير صحيح، يرجى مسح رمز QR مرة أخرى.');
+        return;
+    }
 
     // ✅ فرض بيئة المسح (Mobile Gatekeeper) حتى لو دخل المستخدم مباشرة
     if (!tempToken && id !== 'KC-01007') {
@@ -259,12 +258,12 @@ async function fetchTokenAndData() {
         let finalToken = tempToken;
         const finalId = id;
 
-    // 🆕 #06: id قد يكون null (new flow) — token يكفي
-    if (!id && !tempToken) {
-        showError('❌ الرابط غير صحيح، يرجى مسح رمز QR مرة أخرى.');
-        return;
-    }
-
+        // ✅ Vercel مباشر (بدون GAS)
+        // 🆕 #06: نبني URL شرطياً — لا نرسل id إذا فارغاً
+        let url = '/api?action=child';
+        if (finalId)  url += '&id=' + encodeURIComponent(finalId);
+        if (finalToken) url += '&tempToken=' + encodeURIComponent(finalToken);
+        if (demoToke) url += '&demo=' + encodeURIComponent(demoToke);
         console.log('📤 جلب البيانات من:', url);
         const dataRes = await fetch(url, { cache: 'no-store' });
         const data = await dataRes.json();
