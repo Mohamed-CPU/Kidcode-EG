@@ -2104,7 +2104,8 @@ async function handlePaymobWebhook(req, res) {
       metadata: {
         transactionId,
         amount_cents: obj.amount_cents,
-        integrationId: obj.integration_id
+        integrationId: obj.integration_id,
+        currency: obj.currency   // ✅ #12: لتحقق العملة
       }
     });
 
