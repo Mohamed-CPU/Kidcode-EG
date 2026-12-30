@@ -328,8 +328,10 @@ export default async function handler(req, res) {
 async function handleToken(req, res) {
   // GET
   if (req.method === 'GET') {
-    const { id } = req.query;
-    if (!id) return res.status(400).json({ success: false, error: 'missing_id' });
+    const { id, s } = req.query;
+    const secret = String(s || '').trim();
+    const childId = String(id || '').trim();
+    if (!childId && !secret) return res.status(400).json({ success: false, error: 'missing_id' });
 
     // ✅ حماية المسجلين القدامى: منع أجهزة الكمبيوتر من توليد توكن
     const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(req.headers['user-agent'] || '');
@@ -343,48 +345,9 @@ async function handleToken(req, res) {
 
     try {
       const { createOneTimeToken } = await import('../lib/db/tokens.js');
-      const result = await createOneTimeToken({ childID: id, faceImage: null });
-
-      if (result.success) {
-        return res.status(200).json({
-          success: true,
-          tempToken: result.token,
-          faceVerification: result.faceVerification || null
-        });
-      }
-
-      return res.status(200).json({
-        success: false,
-        code: result.code || 'token_failed',
-        message: result.message || '',
-        childID: result.childID || '',
-        childName: result.childName || '',
-        tempToken: null
-      });
-
-    } catch (error) {
-      return await safeErrorResponse(res, error, 'handleToken:GET', { id });
-    }
-  }
-
-  // POST
-  if (req.method === 'POST') {
-    try {
-      const { id, faceImage } = req.body;
-      if (!id) return res.status(400).json({ success: false, error: 'missing_id' });
-
-      // ✅ إضافة شرط حظر الكمبيوتر (حماية إضافية)
-      const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(req.headers['user-agent'] || '');
-      if (!isMobile) {
-        return res.status(403).json({ 
-          success: false, 
-          error: 'desktop_not_allowed', 
-          message: 'لأسباب أمنية، يجب مسح رمز QR بكاميرا الهاتف.' 
-        });
-      }
-
-      const { createOneTimeToken } = await import('../lib/db/tokens.js');
-      const result = await createOneTimeToken({ childID: id, faceImage: faceImage || null });
+      const result = await createOneTimeToken(
+        secret ? { secret, faceImage: null } : { childID: childId, faceImage: null }
+      );
 
       if (result.success) {
         return res.status(200).json({
@@ -2436,35 +2399,11 @@ async function handleScanGateway(req, res) {
     return res.redirect(302, `/childView?error=desktop_not_allowed`);
   }
 
-  try {
-    const { createOneTimeToken } = await import('../lib/db/tokens.js');
-    // 🆕 #06: prefer secret (new flow) over id (legacy)
-    const tokenParams = secret
-      ? { secret, faceImage: null }
-      : { childID: id, faceImage: null };
-    const result = await createOneTimeToken(tokenParams);
-
-    if (result.success) {
-      // 🆕 #06: NEW FLOW — token only (no id, no tempToken)
-      //      childView.js يفهم ?t= ويشتغل
-      if (secret) {
-        return res.redirect(302, `/childView?t=${encodeURIComponent(result.token)}`);
-      }
-      // ✅ LEGACY FLOW (11 GAS children + any old cards) — URL كما هو
-      return res.redirect(302,
-        `/childView?id=${encodeURIComponent(id)}&tempToken=${encodeURIComponent(result.token)}`
-      );
-    }
-
-    // Error handling — لا نُسرّب id في URL الخطأ للمسار الجديد
-    const errCode = encodeURIComponent(result.code || 'token_failed');
-    if (secret) {
-      return res.redirect(302, `/childView?error=${errCode}`);
-    }
-    return res.redirect(302, `/childView?id=${encodeURIComponent(id)}&error=${errCode}`);
-
-  } catch (error) {
-    console.error('[handleScanGateway]', error);
-    return res.redirect(302, `/childView?error=server_error`);
+  // ✅ 2. التوجيه لصفحة الموافقة (/redirect) أولاً — التوكن يُنشأ بعد الموافقة فقط
+  //    الجديد: /redirect?s=<secret>  (بدون childID)
+  //    القديم: /redirect?id=<id>
+  if (secret) {
+    return res.redirect(302, `/redirect?s=${encodeURIComponent(secret)}`);
   }
+  return res.redirect(302, `/redirect?id=${encodeURIComponent(id)}`);
 }

@@ -50,7 +50,7 @@
                 <label>
                     <input type="checkbox" id="agreeCheckbox">
                     <span>
-                        ✔️ أوافق على <a href="/privacy-policy"" target="_blank">سياسة الخصوصية</a> و <a href="/terms-and-conditions" target="_blank">الشروط والأحكام</a>
+                        ✔️ أوافق على <a href="/privacy-policy" target="_blank">سياسة الخصوصية</a> و <a href="/terms-and-conditions" target="_blank">الشروط والأحكام</a>
                     </span>
                 </label>
 
@@ -113,15 +113,16 @@
 
         let isLoading = false;
 
-        // استخراج الـ ID من الرابط
+        // استخراج الـ ID أو سرّ الكارت من الرابط
         const urlParams = new URLSearchParams(window.location.search);
         const childId = urlParams.get('id');
+        const qrSecret = urlParams.get('s');
 
         // ===== عرض رسالة خطأ =====
         function showErrorCard(icon, title, message, supportText, supportUrl) {
             // H-1: supportText === null → hide support button (e.g., desktop_not_allowed)
             const showSupport = supportText !== null;
-            const finalUrl = supportUrl || ('https://wa.me/201004135973?text=' + encodeURIComponent('السلام عليكم، أرغب في مساعدة بخصوص الطفل ' + childId));
+            const finalUrl = supportUrl || ('https://wa.me/201004135973?text=' + encodeURIComponent('السلام عليكم، أرغب في مساعدة بخصوص الطفل ' + (childId || '')));
             const isMailto = finalUrl.startsWith('mailto:');
 
             const supportBtnHtml = showSupport
@@ -147,8 +148,8 @@
             `;
         }
 
-        // ===== التحقق من وجود ID =====
-        if (!childId) {
+        // ===== التحقق من وجود ID أو secret =====
+        if (!childId && !qrSecret) {
             showErrorCard(
                 'fa-exclamation-triangle',
                 '⚠️ رابط غير صحيح',
@@ -186,20 +187,24 @@
             `;
         }
 
-        // ✅ نفحص الأول
-        fetch('/api?action=checkRevoked&id=' + encodeURIComponent(childId.trim()), { cache: 'no-store' })
-            .then(r => r.json())
-            .then(data => {
-                if (data && data.revoked) {
-                    showRevokedCard(data);
-                    return;
-                }
-                setupNormalFlow();
-            })
-            .catch(() => {
-                // Fail-open: نكمل عادي
-                setupNormalFlow();
-            });
+        // ✅ الفحص: للكروت القديمة فقط (id موجود)
+        if (childId) {
+            fetch('/api?action=checkRevoked&id=' + encodeURIComponent(childId.trim()), { cache: 'no-store' })
+                .then(r => r.json())
+                .then(data => {
+                    if (data && data.revoked) {
+                        showRevokedCard(data);
+                        return;
+                    }
+                    setupNormalFlow();
+                })
+                .catch(() => {
+                    setupNormalFlow();
+                });
+        } else {
+            // 🆕 كارت جديد (s) — ننتقل مباشرة لصفحة الموافقة
+            setupNormalFlow();
+        }
 
         // ===== تحديث حالة الزر =====
         function setupNormalFlow() {
@@ -217,8 +222,11 @@
 
         // ===== التوجيه لصفحة الطفل =====
         function goToChildView(token) {
-            const targetUrl = '/childView?id=' + encodeURIComponent(childId.trim())
-                            + '&tempToken=' + encodeURIComponent(token);
+            // 🆕 #06: الجديد بدون childID في الرابط (?t=)، القديم كما هو (?id=&tempToken=)
+            const targetUrl = childId
+                ? ('/childView?id=' + encodeURIComponent(childId.trim())
+                   + '&tempToken=' + encodeURIComponent(token))
+                : ('/childView?t=' + encodeURIComponent(token));
             console.log('🔗 التوجيه إلى:', targetUrl);
             try { window.top.location.replace(targetUrl); return; } catch (e) {}
             try { window.location.href = targetUrl; return; } catch (e) {}
@@ -241,14 +249,23 @@
                 icon = 'fa-mobile-screen-button';
                 errorMessage = 'لأسباب أمنية، يجب مسح رمز الكارت (QR) بكاميرا الهاتف المحمول لفتح هذه الصفحة.<br><br>لا يمكن فتح هذا الرابط مباشرة من جهاز الكمبيوتر.';
                 supportText = null; // إخفاء زر الدعم لأنه ليس خطأ حقيقي
+            } else if (errorCode === 'invalid_qr') {
+                title = '⚠️ رمز QR غير صالح';
+                errorMessage = 'رمز QR غير صالح أو غير موجود. يرجى التأكد من مسح الكارت الصحيح.';
+                supportText = 'تواصل مع الدعم';
+            } else if (errorCode === 'proof_of_possession_required') {
+                title = '🔒 يتطلب مسح الكارت';
+                errorMessage = 'يرجى مسح رمز QR الأصلي من الكارت.';
+                supportText = 'تواصل مع الدعم';
             } else if (errorCode === 'account_pending' || errorCode === 'pending') {
                 title = '⏳ الحساب قيد التفعيل';
                 errorMessage = 'جاري مراجعة طلب التسجيل. سيتم التفعيل خلال <strong>24 ساعة</strong>';
                 supportText = 'استفسار عن حالة الحساب';
-                supportUrl = 'https://wa.me/201004135973?text=' + encodeURIComponent('السلام عليكم، أود الاستفسار عن حالة الحساب ' + childId);
+                supportUrl = 'https://wa.me/201004135973?text=' + encodeURIComponent('السلام عليكم، أود الاستفسار عن حالة الحساب ' + (childId || ''));
             } else if (errorCode === 'account_expired' || errorCode === 'expired') {
                 title = '⏰ انتهى الاشتراك';
                 icon = 'fa-clock';
+                const supportRef = childId || '';
                 errorMessage = `
                     <strong>انتهت صلاحية اشتراك هذا الحساب.</strong><br>
                     <span style="font-size:0.9rem; display:block; margin-top:8px;">
@@ -256,7 +273,7 @@
                     </span>
                 `;
                 supportText = '📧 راسل المبيعات';
-                supportUrl = 'mailto:sales@kidcode-eg.com?subject=' + encodeURIComponent('تجديد اشتراك منتهي - ' + childId) + '&body=' + encodeURIComponent('السلام عليكم،\n\nأود تجديد اشتراك الطفل ' + childId + '.\n\nشكراً لكم.');
+                supportUrl = 'mailto:sales@kidcode-eg.com?subject=' + encodeURIComponent('تجديد اشتراك منتهي - ' + supportRef) + '&body=' + encodeURIComponent('السلام عليكم،\n\nأود تجديد اشتراك الطفل ' + supportRef + '.\n\nشكراً لكم.');
             } else if (errorCode === 'account_suspended' || errorCode === 'suspended') {
                 title = '🚫 الحساب موقوف';
                 errorMessage = 'هذا الحساب موقوف مؤقتاً من قِبل الإدارة.<br>يرجى التواصل مع الدعم لمعرفة السبب.';
@@ -296,7 +313,10 @@
 
             // ✅ قراءة pass من الرابط وتمريره للـ API
                 const devPass = new URLSearchParams(window.location.search).get('pass') || '';
-                const tokenUrl = '/api?action=token&id=' + encodeURIComponent(childId.trim()) + (devPass ? '&pass=' + encodeURIComponent(devPass) : '');
+                const passQuery = devPass ? '&pass=' + encodeURIComponent(devPass) : '';
+                const tokenUrl = childId
+                    ? ('/api?action=token&id=' + encodeURIComponent(childId.trim()) + passQuery)
+                    : ('/api?action=token&s=' + encodeURIComponent(qrSecret.trim()) + passQuery);
 
                 fetch(tokenUrl, { cache: 'no-store' })
                 .then(function(response) { return response.json(); })
@@ -322,7 +342,7 @@
                         '❌ خطأ في الاتصال',
                         'تعذر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت والمحاولة مرة أخرى.',
                         'الإبلاغ عن مشكلة',
-                        'https://wa.me/201004135973?text=' + encodeURIComponent('السلام عليكم، واجهت مشكلة في الاتصال بالخادم للطفل ' + childId)
+                        'https://wa.me/201004135973?text=' + encodeURIComponent('السلام عليكم، واجهت مشكلة في الاتصال بالخادم للطفل ' + (childId || ''))
                     );
                 });
         });
