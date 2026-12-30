@@ -109,12 +109,25 @@ document.addEventListener('DOMContentLoaded', function() {
             const frontBase64 = await Utils.fileToBase64(compressedFront);
             const backBase64 = await Utils.fileToBase64(compressedBack);
 
+            // ✅ #14: read consent state (defense in depth — HTML already guards)
+            const consentCheck = document.getElementById('idConsentCheck');
+            const consent = !!(consentCheck && consentCheck.checked);
+            if (!consent) {
+                messageDiv.className = 'message-box error';
+                messageDiv.textContent = '⚠️ يجب الموافقة على معالجة بيانات بطاقتك الشخصية.';
+                messageDiv.style.display = 'block';
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> تأكيد العثور على الطفل';
+                return;
+            }
+
             const payload = {
                 reportId: reportId,
                 name: name,
                 phone: cleanPhone,
                 idFront: frontBase64,
-                idBack: backBase64
+                idBack: backBase64,
+                consent: true
             };
 
             // ✅ إضافة مهلة 30 ثانية
