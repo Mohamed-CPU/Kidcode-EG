@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>إتمام الدفع — KidCode-EG</title>
+  <link rel="canonical" href="https://www.kidcode-eg.com/payment">
+  <meta name="robots" content="noindex, nofollow">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      direction: rtl;
+    }
+    .payment-card {
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      padding: 40px 30px;
+      max-width: 450px;
+      width: 100%;
+      text-align: center;
+    }
+    .payment-logo { margin-bottom: 30px; color: #667eea; }
+    .payment-logo h1 {
+      font-size: 1.5rem;
+      margin-top: 10px;
+      letter-spacing: 1px;
+    }
+    .payment-spinner {
+      width: 60px;
+      height: 60px;
+      border: 5px solid #f3f3f3;
+      border-top: 5px solid #667eea;
+      border-radius: 50%;
+      margin: 0 auto 20px;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .payment-text {
+      font-size: 1.1rem;
+      color: #333;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+    .payment-subtext { font-size: 0.9rem; color: #777; }
+    .payment-error-icon { font-size: 3rem; margin-bottom: 15px; }
+    .payment-card h2 { color: #333; margin-bottom: 15px; font-size: 1.3rem; }
+    .payment-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 25px;
+    }
+    .btn-primary, .btn-secondary {
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      border: none;
+      transition: all 0.2s;
+    }
+    .btn-primary { background: #667eea; color: #fff; }
+    .btn-primary:hover { background: #5568d3; transform: translateY(-2px); }
+    .btn-secondary { background: #f3f4f6; color: #333; }
+    .btn-secondary:hover { background: #e5e7eb; }
+  </style>
+</head>
+<body>
+  <div class="payment-card">
+    <div class="payment-logo">
+      <svg width="50" height="50" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/>
+      </svg>
+      <h1>KidCode-EG</h1>
+    </div>
+
+    <div id="paymentLoading">
+      <div class="payment-spinner"></div>
+      <p class="payment-text">جاري تجهيز صفحة الدفع...</p>
+      <p class="payment-subtext">يرجى الانتظار — سيتم تحويلك خلال لحظات</p>
+    </div>
+
+    <div id="paymentError" style="display:none;">
+      <div class="payment-error-icon">⚠️</div>
+      <h2>تعذر فتح صفحة الدفع</h2>
+      <p id="paymentErrorMessage" class="payment-text" style="font-weight:normal; font-size:1rem;"></p>
+      <div class="payment-actions">
+        <button id="retryBtn" class="btn-primary">🔄 إعادة المحاولة</button>
+        <a href="/family-dashboard" class="btn-secondary">🏠 لوحة تحكم الأسرة</a>
+      </div>
+    </div>
+  </div>
+  <script src="/js/pages/payment.js"></script>
+</body>
+</html>

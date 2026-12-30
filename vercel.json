@@ -35,7 +35,7 @@
       ]
     },
     {
-      "source": "/(family-dashboard|marketer-dashboard|dashboard|childView|child-view|payment-success|confirm-found|confirm-received)(\\.html)?",
+      "source": "/(family-dashboard|marketer-dashboard|dashboard|childView|child-view|payment|payment-success|confirm-found|confirm-received)(\\.html)?",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive, nosnippet" }
       ]
@@ -85,6 +85,7 @@
     { "source": "/family-login", "destination": "/family-login.html" },
     { "source": "/family-forgot-password", "destination": "/family-forgot-password.html" },
     { "source": "/family-reset-password", "destination": "/family-reset-password.html" },
-    { "source": "/family-dashboard", "destination": "/family-dashboard.html" }
+    { "source": "/family-dashboard", "destination": "/family-dashboard.html" },
+    { "source": "/payment", "destination": "/payment.html" }
   ]
 }
