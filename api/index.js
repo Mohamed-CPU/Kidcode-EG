@@ -1469,6 +1469,17 @@ async function handleCleanup(req, res) {
         } catch (e) {
           console.warn('⚠️ [cleanup] admin sessions cleanup failed:', e.message);
         }
+        // ✅ #08: retry pending payment activations
+        try {
+          const { retryPendingActivations } = await import('../lib/db/payments.js');
+          const retryResult = await retryPendingActivations();
+          result.pendingActivations = retryResult;
+          if (retryResult.activated > 0 || retryResult.failed > 0) {
+            console.log(`🔄 [cleanup] pending activations: activated=${retryResult.activated}, failed=${retryResult.failed}`);
+          }
+        } catch (e) {
+          console.warn('⚠️ [cleanup] retry pending activations failed:', e.message);
+        }
         break;
 
       case 'marketerSessions':
@@ -1487,6 +1498,17 @@ async function handleCleanup(req, res) {
           result = await cleanupAdminSessions();
         } catch (e) {
           console.error('❌ [cleanup] adminSessions failed:', e.message);
+          result = { success: false, error: e.message };
+        }
+        break;
+
+      // ✅ #08: standalone task للـ retry (لو عايز cron منفصل)
+      case 'retryPendingActivations':
+        try {
+          const { retryPendingActivations } = await import('../lib/db/payments.js');
+          result = await retryPendingActivations();
+        } catch (e) {
+          console.error('❌ [cleanup] retryPendingActivations failed:', e.message);
           result = { success: false, error: e.message };
         }
         break;
@@ -2114,18 +2136,23 @@ async function handlePaymobWebhook(req, res) {
       return res.status(200).json({ ok: true });
     }
 
-    if (result.alreadyPaid) {
-      return res.status(200).json({ ok: true, already_paid: true });
-    }
+    // ✅ #08: Always attempt activation on success — whether payment is fresh OR already paid.
+    //   - Fresh payment: activates + sends notification
+    //   - Redelivery after activation failure: retries activation (was skipped before!)
+    //   - Redelivery after activation success: activateChildSubscription returns alreadyActivated=true → skip notification
+    let activation = null;
+    let activatedFresh = false;
 
     if (success && result.payment) {
-      const activation = await activateChildSubscription({
+      activation = await activateChildSubscription({
+        paymentId: result.payment.id,             // ✅ #08: pass paymentId for idempotency
         childId,
         plan: result.payment.plan,
         paymentType: result.payment.type
       });
 
-      if (activation.success) {
+      if (activation.success && !activation.alreadyActivated) {
+        activatedFresh = true;
         console.log(`✅ [paymobWebhook] تم تفعيل ${childId} حتى ${activation.newExpiry}`);
 
         try {
@@ -2176,12 +2203,24 @@ async function handlePaymobWebhook(req, res) {
             eventData: { changedFields: ['تم تجديد الاشتراك بنجاح'] }
           });
         } catch (e) {}
+      } else if (activation.success && activation.alreadyActivated) {
+        console.log(`[paymobWebhook] Already activated — skipping notification`);
       } else {
         console.error('[paymobWebhook] activate failed:', activation.error);
+        // Payment is `paid` but activated_at is null → cron retry will pick it up
       }
     }
 
-    return res.status(200).json({ ok: true });
+    return res.status(200).json({
+      ok: true,
+      already_paid: result.alreadyPaid || false,
+      activated: activatedFresh,
+      activation_status: activation
+        ? (activation.success
+            ? (activation.alreadyActivated ? 'already_activated' : 'activated')
+            : 'failed')
+        : 'skipped'
+    });
 
   } catch (error) {
     console.error('[paymobWebhook] exception:', error.message);
