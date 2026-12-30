@@ -262,7 +262,7 @@
                 return;
             }
 
-            // 2️⃣ Migration Mode - يحتاج إيميل
+            // 2️⃣ Migration Mode - يحتاج إيميل (legacy — قديم، ممكن يبقى unreachable بعد #09)
             if (result.mode === 'migration' && result.requires_password_setup) {
                 // حفظ الإيميل لو كان مبعوت
                 if (result.child_id) {
@@ -285,6 +285,20 @@
                 showState('migrationEmail');
                 showMessage('info', 'تفعيل كلمة السر',
                     result.error || 'لم يتم إنشاء كلمة سر لحسابك بعد. أدخل البريد الإلكتروني المسجل لإنشاء كلمة سر جديدة.');
+                return;
+            }
+
+            // 2️⃣.5 Migration Disabled — ✅ #09: legacy account must use forgot-password
+            if (result.mode === 'migration_disabled' || result.requires_password_reset) {
+                const cid = result.child_id || state.childID || childID;
+                state.childID = cid;
+
+                showMessage('warning', 'حساب قديم يحتاج لتعيين كلمة سر',
+                    'هذا حساب قديم لا يحتوي على كلمة سر بعد. ' +
+                    'يرجى استخدام صفحة "نسيت كلمة السر" لتعيين كلمة سر جديدة عبر الإيميل أو تليجرام المسجل.<br><br>' +
+                    '<a href="/family-forgot-password" style="color: #22559f; font-weight: bold; text-decoration: underline; font-size: 1.05rem;">' +
+                    '<i class="fas fa-key"></i> الذهاب لصفحة "نسيت كلمة السر"' +
+                    '</a>');
                 return;
             }
 

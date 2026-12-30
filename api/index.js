@@ -630,6 +630,19 @@ async function handleFamily(req, res) {
 
   const innerAction = query.innerAction || body.innerAction || '';
 
+  // ✅ #09: completeFamilyMigration disabled — use forgot-password flow
+  // Legacy accounts (no family_password_hash) must use familyForgotPassword → reset link
+  // More secure: requires actual access to email/telegram (not just knowing the email)
+  if (innerAction === 'completeFamilyMigration') {
+    return res.status(403).json({
+      success: false,
+      error: 'action_disabled',
+      code: 'migration_disabled',
+      message: 'هذا الإجراء موقوف لأسباب أمنية. يرجى استخدام "نسيت كلمة السر" لتعيين كلمة سر جديدة عبر الإيميل أو تليجرام.',
+      use_instead: 'familyForgotPassword'
+    });
+  }
+
   try {
     const ALLOWED_FAMILY_ACTIONS = [
       'familyLogin',
