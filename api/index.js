@@ -165,7 +165,8 @@ async function checkActionRateLimit(action, req) {
   // family actions — per innerAction
   if (action === 'family') {
     const inner = (req.query && req.query.innerAction) || (req.body && req.body.innerAction) || '';
-    if (inner === 'familyForgotPassword' || inner === 'familyResetPassword') {
+    if (inner === 'familyForgotPassword' || inner === 'familyResetPassword' || inner === 'verifyResetToken') {
+      // ✅ #37: verifyResetToken now rate-limited (was missing)
       scopes = ['familyForgotPassword_by_ip_hour'];
     } else if (inner === 'completeFamilyMigration') {
       // ✅ H-43: rate limit per IP for migration
@@ -463,27 +464,29 @@ async function handleTelegram(req, res) {
     }
 
     try {
-      let handled = false;
-      let handleResult = null;
-
-      try {
-        const { handleTelegramWebhook } = await import('../lib/telegram-webhook.js');
-        handleResult = await handleTelegramWebhook(body);
-        handled = handleResult && handleResult.handled === true;
-      } catch (vercelError) {
-        // فشل معالج Vercel — نكمل لـ GAS
-      }
+      const { handleTelegramWebhook } = await import('../lib/telegram-webhook.js');
+      const handleResult = await handleTelegramWebhook(body);
+      const handled = handleResult && handleResult.handled === true;
 
       if (handled) {
         return res.status(200).json({ ok: true });
+      }
+
+      // ✅ #26: distinguish "handler error" from "not handled"
+      // - Not handled (e.g., general message) → 200 (don't retry)
+      // - Handler error (DB down, exception) → 500 (Telegram retries)
+      if (handleResult && handleResult.reason === 'error') {
+        console.error('[handleTelegram] Webhook handler error:', handleResult.error);
+        return res.status(500).json({ ok: false, error: 'webhook_handler_error' });
       }
 
       console.warn('[handleTelegram] Webhook not handled by Vercel, ignoring.');
       return res.status(200).json({ ok: true });
 
     } catch (error) {
-      // دائماً نرجع 200 لتليجرام
-      return res.status(200).json({ ok: true });
+      console.error('[handleTelegram] Webhook exception:', error.message);
+      // ✅ #26: return 500 — Telegram retries with exponential backoff (up to ~24h)
+      return res.status(500).json({ ok: false, error: 'webhook_exception' });
     }
   }
 
